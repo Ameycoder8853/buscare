@@ -44,7 +44,7 @@ type BusFormValues = z.infer<typeof formSchema>;
 interface BusFormProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onBusSave: (bus: Bus) => void;
+  onBusSave: (busData: Omit<Bus, 'id' | 'schoolId'>, busId?: string) => void;
   busToEdit?: Bus | null;
 }
 
@@ -95,6 +95,10 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit }: BusFormPro
         tireCondition: 'good',
         students: [],
         busStops: [],
+        lastOilChange: undefined,
+        insuranceExpiry: undefined,
+        inspectionCertificateExpiry: undefined,
+        driverLicenseExpiry: undefined,
       });
     }
   }, [busToEdit, form]);
@@ -139,15 +143,14 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit }: BusFormPro
       const result = await generateMaintenanceSchedule(aiInput);
       
       const newMaintenanceSchedule: MaintenanceTask[] = result.maintenanceSchedule.map((task, index) => ({
-        id: busToEdit ? `task-edit-${Date.now()}-${index}` :`task-new-${Date.now()}-${index}`,
+        id: `task-${Date.now()}-${index}`,
         task: task.task,
         dueDate: task.dueDate,
         priority: task.priority,
         completed: false,
       }));
 
-      const finalBusData: Bus = {
-        id: busToEdit?.id || `bus-${Date.now()}`,
+      const finalBusData = {
         ...values,
         lastOilChange: format(values.lastOilChange, 'yyyy-MM-dd'),
         insuranceExpiry: format(values.insuranceExpiry, 'yyyy-MM-dd'),
@@ -157,14 +160,14 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit }: BusFormPro
         students: values.students || [],
         busStops: values.busStops || [],
       };
+      
+      onBusSave(finalBusData, busToEdit?.id);
 
-      onBusSave(finalBusData);
       toast({
         title: `Bus ${busToEdit ? 'updated' : 'added'} successfully`,
         description: `${finalBusData.busNumber} is now in your fleet.`,
       });
       onOpenChange(false);
-      form.reset();
     } catch (error) {
       console.error('Failed to generate maintenance schedule:', error);
       toast({

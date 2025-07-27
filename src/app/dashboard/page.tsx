@@ -54,14 +54,14 @@ export default function DashboardPage() {
     setIsFormOpen(true);
   };
 
-  const handleBusSave = async (bus: Bus) => {
+  const handleBusSave = async (busData: Omit<Bus, 'id' | 'schoolId'>, busId?: string) => {
     if (!user) return;
     
-    if (bus.id.startsWith('bus-')) { // New bus
-      await addDoc(collection(db, 'buses'), { ...bus, id: undefined, schoolId: user.uid });
-    } else { // Existing bus
-      const busRef = doc(db, 'buses', bus.id);
-      await updateDoc(busRef, { ...bus, id: undefined });
+    if (busId) { // Existing bus
+      const busRef = doc(db, 'buses', busId);
+      await updateDoc(busRef, busData);
+    } else { // New bus
+      await addDoc(collection(db, 'buses'), { ...busData, schoolId: user.uid });
     }
   };
 
