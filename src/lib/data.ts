@@ -1,0 +1,63 @@
+import type { Bus } from '@/types';
+
+export const initialBuses: Bus[] = [
+  {
+    id: '1',
+    busNumber: 'B-101',
+    driver: 'John Doe',
+    capacity: 50,
+    model: 'Blue Bird Vision',
+    engineType: 'diesel',
+    mileage: 120500,
+    averageDailyMileage: 150,
+    lastOilChange: '2024-03-15',
+    tireCondition: 'good',
+    insuranceExpiry: '2025-01-20',
+    inspectionCertificateExpiry: '2024-08-30',
+    maintenanceSchedule: [
+      { id: 't1-1', task: 'Oil Change', dueDate: '2024-09-15', priority: 'Medium', completed: false },
+      { id: 't1-2', task: 'Tire Rotation', dueDate: '2024-09-15', priority: 'Medium', completed: false },
+      { id: 't1-3', task: 'Annual Inspection', dueDate: '2024-08-01', priority: 'High', completed: true },
+      { id: 't1-4', task: 'Brake Check', dueDate: '2024-05-20', priority: 'High', completed: true },
+    ],
+  },
+  {
+    id: '2',
+    busNumber: 'B-102',
+    driver: 'Jane Smith',
+    capacity: 48,
+    model: 'Thomas Saf-T-Liner',
+    engineType: 'gasoline',
+    mileage: 85200,
+    averageDailyMileage: 120,
+    lastOilChange: '2024-01-10',
+    tireCondition: 'new',
+    insuranceExpiry: '2024-11-05',
+    inspectionCertificateExpiry: '2024-07-15',
+    maintenanceSchedule: [
+      { id: 't2-1', task: 'Oil Change', dueDate: '2024-07-10', priority: 'Medium', completed: false },
+      { id: 't2-2', task: 'Tire Rotation', dueDate: '2024-07-10', priority: 'Medium', completed: false },
+      { id: 't2-3', task: 'Inspection Renewal', dueDate: '2024-07-01', priority: 'High', completed: false },
+      { id: 't2-4', task: 'Insurance Renewal', dueDate: '2024-10-20', priority: 'High', completed: false },
+    ],
+  },
+  {
+    id: '3',
+    busNumber: 'E-201',
+    driver: 'Sam Wilson',
+    capacity: 40,
+    model: 'LionC Electric',
+    engineType: 'electric',
+    mileage: 45000,
+    averageDailyMileage: 100,
+    lastOilChange: '2024-06-01', // N/A for electric, but for other checks
+    tireCondition: 'worn',
+    insuranceExpiry: '2024-09-30',
+    inspectionCertificateExpiry: '2025-02-10',
+    maintenanceSchedule: [
+      { id: 't3-1', task: 'Battery Health Check', dueDate: '2024-12-01', priority: 'High', completed: false },
+      { id: 't3-2', task: 'Tire Replacement', dueDate: '2024-08-01', priority: 'High', completed: false },
+      { id: 't3-3', task: 'Software Update', dueDate: '2024-07-25', priority: 'Low', completed: false },
+    ],
+  },
+];
