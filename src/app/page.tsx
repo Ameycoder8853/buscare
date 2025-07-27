@@ -9,7 +9,7 @@ import { Label } from '@/components/ui/label';
 import Logo from '@/components/logo';
 import { useSignInWithEmailAndPassword } from 'react-firebase-hooks/auth';
 import { auth } from '@/lib/firebase/config';
-import { FormEvent, useState } from 'react';
+import { FormEvent, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2 } from 'lucide-react';
@@ -33,13 +33,15 @@ export default function LoginPage() {
     }
   };
 
-  if (error) {
-    toast({
-      variant: 'destructive',
-      title: 'Error signing in',
-      description: error.message,
-    });
-  }
+  useEffect(() => {
+    if (error) {
+      toast({
+        variant: 'destructive',
+        title: 'Error signing in',
+        description: error.message,
+      });
+    }
+  }, [error, toast]);
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-background p-4">

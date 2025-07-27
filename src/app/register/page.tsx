@@ -9,7 +9,7 @@ import { Label } from '@/components/ui/label';
 import Logo from '@/components/logo';
 import { useCreateUserWithEmailAndPassword } from 'react-firebase-hooks/auth';
 import { auth, db } from '@/lib/firebase/config';
-import { FormEvent, useState } from 'react';
+import { FormEvent, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
 import { doc, setDoc } from 'firebase/firestore';
@@ -43,13 +43,15 @@ export default function RegisterPage() {
     }
   };
 
-  if (error) {
-    toast({
-      variant: 'destructive',
-      title: 'Error creating account',
-      description: error.message,
-    });
-  }
+  useEffect(() => {
+    if (error) {
+      toast({
+        variant: 'destructive',
+        title: 'Error creating account',
+        description: error.message,
+      });
+    }
+  }, [error, toast]);
 
 
   return (
