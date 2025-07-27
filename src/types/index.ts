@@ -13,6 +13,7 @@ export interface Bus {
   busNumber: string;
   driver: string;
   driverPhoneNumber: string;
+  driverLicenseExpiry: string; // YYYY-MM-DD
   capacity: number;
   model: string;
   engineType: 'diesel' | 'gasoline' | 'electric';

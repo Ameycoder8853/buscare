@@ -25,6 +25,7 @@ const formSchema = z.object({
   busNumber: z.string().min(1, 'Bus number is required'),
   driver: z.string().min(1, 'Driver name is required'),
   driverPhoneNumber: z.string().min(1, "Driver's phone number is required"),
+  driverLicenseExpiry: z.date({ required_error: "Driver's license expiry date is required." }),
   capacity: z.coerce.number().min(1, 'Capacity is required'),
   model: z.string().min(1, 'Model is required'),
   engineType: z.enum(['diesel', 'gasoline', 'electric']),
@@ -77,6 +78,7 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit }: BusFormPro
         lastOilChange: parseISO(busToEdit.lastOilChange),
         insuranceExpiry: parseISO(busToEdit.insuranceExpiry),
         inspectionCertificateExpiry: parseISO(busToEdit.inspectionCertificateExpiry),
+        driverLicenseExpiry: parseISO(busToEdit.driverLicenseExpiry),
         students: busToEdit.students || [],
         busStops: busToEdit.busStops || [],
       });
@@ -150,6 +152,7 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit }: BusFormPro
         lastOilChange: format(values.lastOilChange, 'yyyy-MM-dd'),
         insuranceExpiry: format(values.insuranceExpiry, 'yyyy-MM-dd'),
         inspectionCertificateExpiry: format(values.inspectionCertificateExpiry, 'yyyy-MM-dd'),
+        driverLicenseExpiry: format(values.driverLicenseExpiry, 'yyyy-MM-dd'),
         maintenanceSchedule: busToEdit ? [...busToEdit.maintenanceSchedule.filter(t => t.completed), ...newMaintenanceSchedule] : newMaintenanceSchedule,
         students: values.students || [],
         busStops: values.busStops || [],
@@ -275,7 +278,7 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit }: BusFormPro
             </div>
 
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <FormField control={form.control} name="lastOilChange" render={({ field }) => (
                   <FormItem className="flex flex-col"><FormLabel>Last Oil Change</FormLabel>
                     <Popover><PopoverTrigger asChild>
@@ -296,6 +299,15 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit }: BusFormPro
                 )} />
                 <FormField control={form.control} name="inspectionCertificateExpiry" render={({ field }) => (
                   <FormItem className="flex flex-col"><FormLabel>Inspection Expiry</FormLabel>
+                    <Popover><PopoverTrigger asChild>
+                      <FormControl><Button variant={"outline"} className={cn("pl-3 text-left font-normal", !field.value && "text-muted-foreground")}>
+                        {field.value ? format(field.value, "PPP") : <span>Pick a date</span>}<CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                      </Button></FormControl>
+                    </PopoverTrigger><PopoverContent className="w-auto p-0" align="start"><Calendar mode="single" selected={field.value} onSelect={field.onChange} initialFocus /></PopoverContent></Popover>
+                  <FormMessage /></FormItem>
+                )} />
+                 <FormField control={form.control} name="driverLicenseExpiry" render={({ field }) => (
+                  <FormItem className="flex flex-col"><FormLabel>Driver License Expiry</FormLabel>
                     <Popover><PopoverTrigger asChild>
                       <FormControl><Button variant={"outline"} className={cn("pl-3 text-left font-normal", !field.value && "text-muted-foreground")}>
                         {field.value ? format(field.value, "PPP") : <span>Pick a date</span>}<CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
