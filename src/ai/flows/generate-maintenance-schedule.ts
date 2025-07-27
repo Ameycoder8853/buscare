@@ -1,3 +1,4 @@
+
 'use server';
 
 /**
@@ -13,6 +14,7 @@
 
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
+import { format } from 'date-fns';
 
 const GenerateMaintenanceScheduleInputSchema = z.object({
   busNumber: z.string().describe('The unique identifier for the bus.'),
@@ -41,13 +43,19 @@ export async function generateMaintenanceSchedule(input: GenerateMaintenanceSche
   return generateMaintenanceScheduleFlow(input);
 }
 
+const PromptInputSchema = GenerateMaintenanceScheduleInputSchema.extend({
+  currentDate: z.string(),
+});
+
 const generateMaintenanceSchedulePrompt = ai.definePrompt({
   name: 'generateMaintenanceSchedulePrompt',
-  input: {schema: GenerateMaintenanceScheduleInputSchema},
+  input: {schema: PromptInputSchema},
   output: {schema: GenerateMaintenanceScheduleOutputSchema},
   prompt: `You are an AI assistant specializing in generating maintenance schedules for school buses.
 
   Based on the following bus details, generate a maintenance schedule with specific tasks, due dates, and priorities. Consider factors such as mileage, engine type, and expiry dates.
+
+  The current date is {{{currentDate}}}.
 
   Bus Number: {{{busNumber}}}
   Engine Type: {{{engineType}}}
@@ -59,7 +67,6 @@ const generateMaintenanceSchedulePrompt = ai.definePrompt({
   Average Daily Mileage: {{{averageDailyMileage}}}
 
   Please provide the maintenance schedule in a structured format, including the task, due date (YYYY-MM-DD), and priority (high, medium, low).
-  The current date is {{moment format="YYYY-MM-DD"}}.
   Tasks include oil changes (every 6 months), tire rotation (every 6 months), insurance renewal (before expiry), inspection renewal (before expiry) and other common bus maintenance tasks.
 `,
 });
@@ -71,7 +78,10 @@ const generateMaintenanceScheduleFlow = ai.defineFlow(
     outputSchema: GenerateMaintenanceScheduleOutputSchema,
   },
   async input => {
-    const {output} = await generateMaintenanceSchedulePrompt(input);
+    const {output} = await generateMaintenanceSchedulePrompt({
+      ...input,
+      currentDate: format(new Date(), 'yyyy-MM-dd'),
+    });
     return output!;
   }
 );
