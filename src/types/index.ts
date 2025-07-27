@@ -1,3 +1,4 @@
+
 export interface MaintenanceTask {
   id: string;
   task: string;
@@ -8,6 +9,7 @@ export interface MaintenanceTask {
 
 export interface Bus {
   id: string;
+  schoolId?: string; // Foreign key to the school
   busNumber: string;
   driver: string;
   capacity: number;

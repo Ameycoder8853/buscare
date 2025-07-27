@@ -1,30 +1,52 @@
+
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { isPast } from 'date-fns';
-import { PlusCircle } from 'lucide-react';
+import { PlusCircle, Loader2 } from 'lucide-react';
 import type { Bus } from '@/types';
-import { initialBuses } from '@/lib/data';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { UserNav } from '@/components/user-nav';
 import { BusCard } from '@/components/bus-card';
 import { BusForm } from '@/components/bus-form';
 import Logo from '@/components/logo';
+import { useAuthState } from 'react-firebase-hooks/auth';
+import { auth, db } from '@/lib/firebase/config';
+import { collection, addDoc, onSnapshot, doc, updateDoc, deleteDoc, query, where } from 'firebase/firestore';
 
 export default function DashboardPage() {
-  const [buses, setBuses] = useState<Bus[]>(initialBuses);
+  const [user, loadingAuth] = useAuthState(auth);
+  const [buses, setBuses] = useState<Bus[]>([]);
+  const [loadingBuses, setLoadingBuses] = useState(true);
   const [filter, setFilter] = useState<'all' | 'overdue'>('all');
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingBus, setEditingBus] = useState<Bus | null>(null);
+
+  useEffect(() => {
+    if (user) {
+      setLoadingBuses(true);
+      const q = query(collection(db, 'buses'), where('schoolId', '==', user.uid));
+      const unsubscribe = onSnapshot(q, (querySnapshot) => {
+        const busesData: Bus[] = [];
+        querySnapshot.forEach((doc) => {
+          busesData.push({ id: doc.id, ...doc.data() } as Bus);
+        });
+        setBuses(busesData);
+        setLoadingBuses(false);
+      });
+
+      return () => unsubscribe();
+    }
+  }, [user]);
 
   const handleEditBus = (bus: Bus) => {
     setEditingBus(bus);
     setIsFormOpen(true);
   };
 
-  const handleDeleteBus = (busId: string) => {
-    setBuses(prev => prev.filter(bus => bus.id !== busId));
+  const handleDeleteBus = async (busId: string) => {
+    await deleteDoc(doc(db, "buses", busId));
   };
   
   const handleAddNewBus = () => {
@@ -32,32 +54,26 @@ export default function DashboardPage() {
     setIsFormOpen(true);
   };
 
-  const handleBusSave = (bus: Bus) => {
-    setBuses(prev => {
-      const index = prev.findIndex(b => b.id === bus.id);
-      if (index > -1) {
-        const newBuses = [...prev];
-        newBuses[index] = bus;
-        return newBuses;
-      }
-      return [bus, ...prev];
-    });
+  const handleBusSave = async (bus: Bus) => {
+    if (!user) return;
+    
+    if (bus.id.startsWith('bus-')) { // New bus
+      await addDoc(collection(db, 'buses'), { ...bus, id: undefined, schoolId: user.uid });
+    } else { // Existing bus
+      const busRef = doc(db, 'buses', bus.id);
+      await updateDoc(busRef, { ...bus, id: undefined });
+    }
   };
 
-  const handleTaskToggle = (busId: string, taskId: string, completed: boolean) => {
-    setBuses(prev =>
-      prev.map(bus => {
-        if (bus.id === busId) {
-          return {
-            ...bus,
-            maintenanceSchedule: bus.maintenanceSchedule.map(task =>
-              task.id === taskId ? { ...task, completed } : task
-            ),
-          };
-        }
-        return bus;
-      })
-    );
+  const handleTaskToggle = async (busId: string, taskId: string, completed: boolean) => {
+    const busRef = doc(db, 'buses', busId);
+    const bus = buses.find(b => b.id === busId);
+    if (bus) {
+      const updatedSchedule = bus.maintenanceSchedule.map(task =>
+        task.id === taskId ? { ...task, completed } : task
+      );
+      await updateDoc(busRef, { maintenanceSchedule: updatedSchedule });
+    }
   };
 
   const filteredBuses = useMemo(() => {
@@ -68,6 +84,8 @@ export default function DashboardPage() {
     }
     return buses;
   }, [buses, filter]);
+  
+  const isLoading = loadingAuth || loadingBuses;
 
   return (
     <div className="flex min-h-screen w-full flex-col bg-muted/40">
@@ -89,52 +107,58 @@ export default function DashboardPage() {
           </Button>
         </div>
 
-        <Tabs value={filter} onValueChange={(value) => setFilter(value as 'all' | 'overdue')}>
-          <TabsList>
-            <TabsTrigger value="all">All Buses</TabsTrigger>
-            <TabsTrigger value="overdue">Overdue Maintenance</TabsTrigger>
-          </TabsList>
-          <TabsContent value="all">
-            {filteredBuses.length > 0 ? (
-              <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                {filteredBuses.map(bus => (
-                  <BusCard
-                    key={bus.id}
-                    bus={bus}
-                    onEdit={handleEditBus}
-                    onDelete={handleDeleteBus}
-                    onTaskToggle={handleTaskToggle}
-                  />
-                ))}
-              </div>
-            ) : (
-               <div className="text-center py-16">
-                  <p className="text-lg font-semibold">No buses found.</p>
-                  <p className="text-muted-foreground">Click "Add Bus" to get started.</p>
+        {isLoading ? (
+          <div className="flex justify-center items-center py-16">
+            <Loader2 className="h-12 w-12 animate-spin text-primary" />
+          </div>
+        ) : (
+          <Tabs value={filter} onValueChange={(value) => setFilter(value as 'all' | 'overdue')}>
+            <TabsList>
+              <TabsTrigger value="all">All Buses</TabsTrigger>
+              <TabsTrigger value="overdue">Overdue Maintenance</TabsTrigger>
+            </TabsList>
+            <TabsContent value="all">
+              {filteredBuses.length > 0 ? (
+                <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                  {filteredBuses.map(bus => (
+                    <BusCard
+                      key={bus.id}
+                      bus={bus}
+                      onEdit={handleEditBus}
+                      onDelete={handleDeleteBus}
+                      onTaskToggle={handleTaskToggle}
+                    />
+                  ))}
                 </div>
-            )}
-          </TabsContent>
-          <TabsContent value="overdue">
-           {filteredBuses.length > 0 ? (
-              <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                {filteredBuses.map(bus => (
-                  <BusCard
-                    key={bus.id}
-                    bus={bus}
-                    onEdit={handleEditBus}
-                    onDelete={handleDeleteBus}
-                    onTaskToggle={handleTaskToggle}
-                  />
-                ))}
-              </div>
-            ) : (
+              ) : (
                 <div className="text-center py-16">
-                  <p className="text-lg font-semibold">No buses with overdue maintenance.</p>
-                  <p className="text-muted-foreground">Everything is up-to-date!</p>
+                    <p className="text-lg font-semibold">No buses found.</p>
+                    <p className="text-muted-foreground">Click "Add Bus" to get started.</p>
+                  </div>
+              )}
+            </TabsContent>
+            <TabsContent value="overdue">
+            {filteredBuses.length > 0 ? (
+                <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                  {filteredBuses.map(bus => (
+                    <BusCard
+                      key={bus.id}
+                      bus={bus}
+                      onEdit={handleEditBus}
+                      onDelete={handleDeleteBus}
+                      onTaskToggle={handleTaskToggle}
+                    />
+                  ))}
                 </div>
-            )}
-          </TabsContent>
-        </Tabs>
+              ) : (
+                  <div className="text-center py-16">
+                    <p className="text-lg font-semibold">No buses with overdue maintenance.</p>
+                    <p className="text-muted-foreground">Everything is up-to-date!</p>
+                  </div>
+              )}
+            </TabsContent>
+          </Tabs>
+        )}
       </main>
       <BusForm
         open={isFormOpen}
