@@ -12,6 +12,7 @@ export interface Bus {
   schoolId?: string; // Foreign key to the school
   busNumber: string;
   driver: string;
+  driverPhoneNumber: string;
   capacity: number;
   model: string;
   engineType: 'diesel' | 'gasoline' | 'electric';
@@ -22,4 +23,6 @@ export interface Bus {
   insuranceExpiry: string; // YYYY-MM-DD
   inspectionCertificateExpiry: string; // YYYY-MM-DD
   maintenanceSchedule: MaintenanceTask[];
+  students: string[];
+  busStops: string[];
 }

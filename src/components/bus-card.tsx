@@ -1,3 +1,4 @@
+
 'use client';
 
 import type { Bus } from '@/types';
@@ -6,7 +7,8 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { MaintenanceList } from '@/components/maintenance-list';
-import { BusFront, Calendar, MoreVertical, Thermometer, User, Users } from 'lucide-react';
+import { BusFront, Calendar, MoreVertical, Thermometer, User, Users, Phone, MapPin } from 'lucide-react';
+import { Badge } from './ui/badge';
 
 interface BusCardProps {
   bus: Bus;
@@ -23,7 +25,14 @@ export function BusCard({ bus, onEdit, onDelete, onTaskToggle }: BusCardProps) {
       <CardHeader className="flex flex-row items-start justify-between gap-4">
         <div>
           <CardTitle className="font-headline text-xl">{bus.busNumber} - {bus.model}</CardTitle>
-          <CardDescription>Driver: {bus.driver}</CardDescription>
+          <div className="flex items-center gap-2">
+            <User className="h-4 w-4 text-muted-foreground" /> 
+            <CardDescription>Driver: {bus.driver}</CardDescription>
+          </div>
+          <div className="flex items-center gap-2">
+            <Phone className="h-4 w-4 text-muted-foreground" /> 
+            <CardDescription>{bus.driverPhoneNumber}</CardDescription>
+          </div>
         </div>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -56,8 +65,8 @@ export function BusCard({ bus, onEdit, onDelete, onTaskToggle }: BusCardProps) {
           </div>
         </div>
 
-        <Accordion type="single" collapsible className="w-full">
-          <AccordionItem value="maintenance" className="border-none">
+        <Accordion type="multiple" className="w-full" defaultValue={['maintenance']}>
+          <AccordionItem value="maintenance">
             <AccordionTrigger className="rounded-md bg-muted/50 px-4 py-2 text-sm font-semibold hover:no-underline">
               <div className="flex items-center gap-2">
                 <Calendar className="h-4 w-4" />
@@ -69,6 +78,38 @@ export function BusCard({ bus, onEdit, onDelete, onTaskToggle }: BusCardProps) {
                 tasks={bus.maintenanceSchedule}
                 onTaskToggle={(taskId, completed) => onTaskToggle(bus.id, taskId, completed)}
               />
+            </AccordionContent>
+          </AccordionItem>
+          <AccordionItem value="students">
+            <AccordionTrigger className="rounded-md bg-muted/50 px-4 py-2 text-sm font-semibold hover:no-underline">
+              <div className="flex items-center gap-2">
+                <Users className="h-4 w-4" />
+                <span>{bus.students?.length || 0} Students</span>
+              </div>
+            </AccordionTrigger>
+            <AccordionContent className="pt-2 px-4 space-y-1">
+              {bus.students?.length > 0 ? (
+                bus.students.map(student => <p key={student} className="text-sm">{student}</p>)
+              ) : (
+                <p className="text-sm text-muted-foreground">No students assigned.</p>
+              )}
+            </AccordionContent>
+          </AccordionItem>
+          <AccordionItem value="bus-stops" className="border-b-0">
+            <AccordionTrigger className="rounded-md bg-muted/50 px-4 py-2 text-sm font-semibold hover:no-underline">
+              <div className="flex items-center gap-2">
+                <MapPin className="h-4 w-4" />
+                <span>{bus.busStops?.length || 0} Bus Stops</span>
+              </div>
+            </AccordionTrigger>
+            <AccordionContent className="pt-2 px-4">
+              {bus.busStops?.length > 0 ? (
+                <div className="flex flex-wrap gap-2">
+                  {bus.busStops.map(stop => <Badge key={stop} variant="outline">{stop}</Badge>)}
+                </div>
+              ) : (
+                <p className="text-sm text-muted-foreground">No bus stops assigned.</p>
+              )}
             </AccordionContent>
           </AccordionItem>
         </Accordion>

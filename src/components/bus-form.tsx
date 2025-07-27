@@ -1,11 +1,12 @@
+
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { format, parseISO } from 'date-fns';
-import { CalendarIcon, Loader2 } from 'lucide-react';
-import { useState } from 'react';
+import { CalendarIcon, Loader2, XIcon } from 'lucide-react';
+import { useState, useEffect } from 'react';
 import type { Bus, MaintenanceTask } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
@@ -17,10 +18,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { generateMaintenanceSchedule } from '@/ai/flows/generate-maintenance-schedule';
+import { Textarea } from './ui/textarea';
+import { Badge } from './ui/badge';
 
 const formSchema = z.object({
   busNumber: z.string().min(1, 'Bus number is required'),
   driver: z.string().min(1, 'Driver name is required'),
+  driverPhoneNumber: z.string().min(1, "Driver's phone number is required"),
   capacity: z.coerce.number().min(1, 'Capacity is required'),
   model: z.string().min(1, 'Model is required'),
   engineType: z.enum(['diesel', 'gasoline', 'electric']),
@@ -30,6 +34,8 @@ const formSchema = z.object({
   tireCondition: z.enum(['new', 'good', 'worn']),
   insuranceExpiry: z.date({ required_error: 'Insurance expiry date is required.' }),
   inspectionCertificateExpiry: z.date({ required_error: 'Inspection certificate expiry is required.' }),
+  students: z.array(z.string()).optional(),
+  busStops: z.array(z.string()).optional(),
 });
 
 type BusFormValues = z.infer<typeof formSchema>;
@@ -44,27 +50,79 @@ interface BusFormProps {
 export function BusForm({ open, onOpenChange, onBusSave, busToEdit }: BusFormProps) {
   const { toast } = useToast();
   const [isSaving, setIsSaving] = useState(false);
+  const [studentInput, setStudentInput] = useState('');
+  const [busStopInput, setBusStopInput] = useState('');
 
   const form = useForm<BusFormValues>({
     resolver: zodResolver(formSchema),
-    defaultValues: busToEdit
-      ? {
-          ...busToEdit,
-          lastOilChange: parseISO(busToEdit.lastOilChange),
-          insuranceExpiry: parseISO(busToEdit.insuranceExpiry),
-          inspectionCertificateExpiry: parseISO(busToEdit.inspectionCertificateExpiry),
-        }
-      : {
-          busNumber: '',
-          driver: '',
-          capacity: 40,
-          model: '',
-          engineType: 'diesel',
-          mileage: 50000,
-          averageDailyMileage: 100,
-          tireCondition: 'good',
-        },
+    defaultValues: {
+      busNumber: '',
+      driver: '',
+      driverPhoneNumber: '',
+      capacity: 40,
+      model: '',
+      engineType: 'diesel',
+      mileage: 50000,
+      averageDailyMileage: 100,
+      tireCondition: 'good',
+      students: [],
+      busStops: [],
+    },
   });
+
+  useEffect(() => {
+    if (busToEdit) {
+      form.reset({
+        ...busToEdit,
+        lastOilChange: parseISO(busToEdit.lastOilChange),
+        insuranceExpiry: parseISO(busToEdit.insuranceExpiry),
+        inspectionCertificateExpiry: parseISO(busToEdit.inspectionCertificateExpiry),
+        students: busToEdit.students || [],
+        busStops: busToEdit.busStops || [],
+      });
+    } else {
+      form.reset({
+        busNumber: '',
+        driver: '',
+        driverPhoneNumber: '',
+        capacity: 40,
+        model: '',
+        engineType: 'diesel',
+        mileage: 50000,
+        averageDailyMileage: 100,
+        tireCondition: 'good',
+        students: [],
+        busStops: [],
+      });
+    }
+  }, [busToEdit, form]);
+
+  const handleAddStudent = () => {
+    if (studentInput.trim() !== '') {
+      const currentStudents = form.getValues('students') || [];
+      form.setValue('students', [...currentStudents, studentInput.trim()]);
+      setStudentInput('');
+    }
+  };
+
+  const handleRemoveStudent = (studentToRemove: string) => {
+    const currentStudents = form.getValues('students') || [];
+    form.setValue('students', currentStudents.filter(student => student !== studentToRemove));
+  };
+  
+  const handleAddBusStop = () => {
+    if (busStopInput.trim() !== '') {
+      const currentBusStops = form.getValues('busStops') || [];
+      form.setValue('busStops', [...currentBusStops, busStopInput.trim()]);
+      setBusStopInput('');
+    }
+  };
+
+  const handleRemoveBusStop = (stopToRemove: string) => {
+    const currentBusStops = form.getValues('busStops') || [];
+    form.setValue('busStops', currentBusStops.filter(stop => stop !== stopToRemove));
+  };
+
 
   async function onSubmit(values: BusFormValues) {
     setIsSaving(true);
@@ -93,6 +151,8 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit }: BusFormPro
         insuranceExpiry: format(values.insuranceExpiry, 'yyyy-MM-dd'),
         inspectionCertificateExpiry: format(values.inspectionCertificateExpiry, 'yyyy-MM-dd'),
         maintenanceSchedule: busToEdit ? [...busToEdit.maintenanceSchedule.filter(t => t.completed), ...newMaintenanceSchedule] : newMaintenanceSchedule,
+        students: values.students || [],
+        busStops: values.busStops || [],
       };
 
       onBusSave(finalBusData);
@@ -135,6 +195,9 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit }: BusFormPro
               <FormField control={form.control} name="driver" render={({ field }) => (
                 <FormItem><FormLabel>Driver</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
               )} />
+              <FormField control={form.control} name="driverPhoneNumber" render={({ field }) => (
+                <FormItem><FormLabel>Driver's Phone</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+              )} />
               <FormField control={form.control} name="capacity" render={({ field }) => (
                 <FormItem><FormLabel>Capacity</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>
               )} />
@@ -173,6 +236,44 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit }: BusFormPro
                 <FormItem><FormLabel>Avg. Daily Mileage</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>
               )} />
             </div>
+
+            <div className="space-y-4">
+              <FormItem>
+                <FormLabel>Students</FormLabel>
+                <div className="flex gap-2">
+                  <Input value={studentInput} onChange={(e) => setStudentInput(e.target.value)} placeholder="Enter student name"/>
+                  <Button type="button" onClick={handleAddStudent}>Add</Button>
+                </div>
+                <div className="flex flex-wrap gap-2 mt-2">
+                  {form.watch('students')?.map(student => (
+                    <Badge key={student} variant="secondary" className="flex items-center gap-1">
+                      {student}
+                      <button type="button" onClick={() => handleRemoveStudent(student)} className="rounded-full hover:bg-muted-foreground/20">
+                        <XIcon className="h-3 w-3" />
+                      </button>
+                    </Badge>
+                  ))}
+                </div>
+              </FormItem>
+              <FormItem>
+                <FormLabel>Bus Stops</FormLabel>
+                <div className="flex gap-2">
+                  <Input value={busStopInput} onChange={(e) => setBusStopInput(e.target.value)} placeholder="Enter bus stop"/>
+                  <Button type="button" onClick={handleAddBusStop}>Add</Button>
+                </div>
+                <div className="flex flex-wrap gap-2 mt-2">
+                  {form.watch('busStops')?.map(stop => (
+                     <Badge key={stop} variant="secondary" className="flex items-center gap-1">
+                      {stop}
+                      <button type="button" onClick={() => handleRemoveBusStop(stop)} className="rounded-full hover:bg-muted-foreground/20">
+                        <XIcon className="h-3 w-3" />
+                      </button>
+                    </Badge>
+                  ))}
+                </div>
+              </FormItem>
+            </div>
+
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <FormField control={form.control} name="lastOilChange" render={({ field }) => (
