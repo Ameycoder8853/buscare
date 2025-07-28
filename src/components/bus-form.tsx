@@ -109,9 +109,13 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit }: BusFormPro
   }, [busToEdit, form]);
 
   const handleAddStudent = () => {
-    if (studentNameInput.trim() !== '' && parentEmailInput.trim() !== '' && z.string().email().safeParse(parentEmailInput).success) {
+    const studentName = studentNameInput.trim();
+    const parentEmail = parentEmailInput.trim();
+    const result = studentSchema.safeParse({ name: studentName, parentEmail: parentEmail });
+
+    if (result.success) {
       const currentStudents = form.getValues('students') || [];
-      form.setValue('students', [...currentStudents, { name: studentNameInput.trim(), parentEmail: parentEmailInput.trim() }]);
+      form.setValue('students', [...currentStudents, { name: studentName, parentEmail: parentEmail }]);
       setStudentNameInput('');
       setParentEmailInput('');
     } else {
@@ -123,9 +127,9 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit }: BusFormPro
     }
   };
 
-  const handleRemoveStudent = (studentToRemove: Student) => {
+  const handleRemoveStudent = (indexToRemove: number) => {
     const currentStudents = form.getValues('students') || [];
-    form.setValue('students', currentStudents.filter(student => student.name !== studentToRemove.name || student.parentEmail !== studentToRemove.parentEmail));
+    form.setValue('students', currentStudents.filter((_, index) => index !== indexToRemove));
   };
   
   const handleAddBusStop = () => {
@@ -259,16 +263,16 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit }: BusFormPro
 
             <div className="space-y-4 rounded-md border p-4">
               <FormLabel>Students</FormLabel>
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 items-start">
                   <Input value={studentNameInput} onChange={(e) => setStudentNameInput(e.target.value)} placeholder="Student Name"/>
                   <Input value={parentEmailInput} onChange={(e) => setParentEmailInput(e.target.value)} placeholder="Parent's Email"/>
                 </div>
                 <Button type="button" onClick={handleAddStudent} className="w-full">Add Student</Button>
                 <div className="flex flex-wrap gap-2 mt-2">
-                  {form.watch('students')?.map(student => (
-                    <Badge key={student.parentEmail} variant="secondary" className="flex items-center gap-1">
+                  {form.watch('students')?.map((student, index) => (
+                    <Badge key={index} variant="secondary" className="flex items-center gap-1">
                       {student.name} ({student.parentEmail})
-                      <button type="button" onClick={() => handleRemoveStudent(student)} className="rounded-full hover:bg-muted-foreground/20">
+                      <button type="button" onClick={() => handleRemoveStudent(index)} className="rounded-full hover:bg-muted-foreground/20">
                         <XIcon className="h-3 w-3" />
                       </button>
                     </Badge>

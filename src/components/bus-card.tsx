@@ -96,8 +96,8 @@ export function BusCard({ bus, onEdit, onDelete, onTaskToggle }: BusCardProps) {
             </AccordionTrigger>
             <AccordionContent className="pt-2 px-4 space-y-2">
               {bus.students?.length > 0 ? (
-                bus.students.map((student: Student) => (
-                  <div key={student.parentEmail} className="text-sm flex justify-between items-center">
+                bus.students.map((student: Student, index: number) => (
+                  <div key={index} className="text-sm flex justify-between items-center">
                     <span>{student.name}</span>
                     <div className="flex items-center gap-1 text-muted-foreground">
                       <Mail className="h-3 w-3" />
