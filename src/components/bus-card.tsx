@@ -1,13 +1,13 @@
 
 'use client';
 
-import type { Bus } from '@/types';
+import type { Bus, Student } from '@/types';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { MaintenanceList } from '@/components/maintenance-list';
-import { BusFront, Calendar, MoreVertical, Thermometer, User, Users, Phone, MapPin, ShieldCheck, FileText } from 'lucide-react';
+import { BusFront, Calendar, MoreVertical, Thermometer, User, Users, Phone, MapPin, ShieldCheck, FileText, Mail } from 'lucide-react';
 import { Badge } from './ui/badge';
 import { format } from 'date-fns';
 
@@ -94,9 +94,17 @@ export function BusCard({ bus, onEdit, onDelete, onTaskToggle }: BusCardProps) {
                 <span>{bus.students?.length || 0} Students</span>
               </div>
             </AccordionTrigger>
-            <AccordionContent className="pt-2 px-4 space-y-1">
+            <AccordionContent className="pt-2 px-4 space-y-2">
               {bus.students?.length > 0 ? (
-                bus.students.map(student => <p key={student} className="text-sm">{student}</p>)
+                bus.students.map((student: Student) => (
+                  <div key={student.parentEmail} className="text-sm flex justify-between items-center">
+                    <span>{student.name}</span>
+                    <div className="flex items-center gap-1 text-muted-foreground">
+                      <Mail className="h-3 w-3" />
+                      <span>{student.parentEmail}</span>
+                    </div>
+                  </div>
+                ))
               ) : (
                 <p className="text-sm text-muted-foreground">No students assigned.</p>
               )}

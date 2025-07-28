@@ -7,6 +7,11 @@ export interface MaintenanceTask {
   completed: boolean;
 }
 
+export interface Student {
+  name: string;
+  parentEmail: string;
+}
+
 export interface Bus {
   id: string;
   schoolId?: string; // Foreign key to the school
@@ -24,6 +29,6 @@ export interface Bus {
   insuranceExpiry: string; // YYYY-MM-DD
   inspectionCertificateExpiry: string; // YYYY-MM-DD
   maintenanceSchedule: MaintenanceTask[];
-  students: string[];
+  students: Student[];
   busStops: string[];
 }

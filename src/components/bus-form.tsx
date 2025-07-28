@@ -7,7 +7,7 @@ import { z } from 'zod';
 import { format, parseISO } from 'date-fns';
 import { CalendarIcon, Loader2, XIcon } from 'lucide-react';
 import { useState, useEffect } from 'react';
-import type { Bus, MaintenanceTask } from '@/types';
+import type { Bus, MaintenanceTask, Student } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -18,8 +18,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { generateMaintenanceSchedule } from '@/ai/flows/generate-maintenance-schedule';
-import { Textarea } from './ui/textarea';
 import { Badge } from './ui/badge';
+
+const studentSchema = z.object({
+  name: z.string().min(1, "Student name can't be empty"),
+  parentEmail: z.string().email("Invalid email for parent"),
+});
 
 const formSchema = z.object({
   busNumber: z.string().min(1, 'Bus number is required'),
@@ -35,7 +39,7 @@ const formSchema = z.object({
   tireCondition: z.enum(['new', 'good', 'worn']),
   insuranceExpiry: z.date({ required_error: 'Insurance expiry date is required.' }),
   inspectionCertificateExpiry: z.date({ required_error: 'Inspection certificate expiry is required.' }),
-  students: z.array(z.string()).optional(),
+  students: z.array(studentSchema).optional(),
   busStops: z.array(z.string()).optional(),
 });
 
@@ -51,7 +55,8 @@ interface BusFormProps {
 export function BusForm({ open, onOpenChange, onBusSave, busToEdit }: BusFormProps) {
   const { toast } = useToast();
   const [isSaving, setIsSaving] = useState(false);
-  const [studentInput, setStudentInput] = useState('');
+  const [studentNameInput, setStudentNameInput] = useState('');
+  const [parentEmailInput, setParentEmailInput] = useState('');
   const [busStopInput, setBusStopInput] = useState('');
 
   const form = useForm<BusFormValues>({
@@ -104,16 +109,23 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit }: BusFormPro
   }, [busToEdit, form]);
 
   const handleAddStudent = () => {
-    if (studentInput.trim() !== '') {
+    if (studentNameInput.trim() !== '' && parentEmailInput.trim() !== '' && z.string().email().safeParse(parentEmailInput).success) {
       const currentStudents = form.getValues('students') || [];
-      form.setValue('students', [...currentStudents, studentInput.trim()]);
-      setStudentInput('');
+      form.setValue('students', [...currentStudents, { name: studentNameInput.trim(), parentEmail: parentEmailInput.trim() }]);
+      setStudentNameInput('');
+      setParentEmailInput('');
+    } else {
+      toast({
+        variant: 'destructive',
+        title: 'Invalid Student Info',
+        description: 'Please provide a valid student name and parent email.',
+      });
     }
   };
 
-  const handleRemoveStudent = (studentToRemove: string) => {
+  const handleRemoveStudent = (studentToRemove: Student) => {
     const currentStudents = form.getValues('students') || [];
-    form.setValue('students', currentStudents.filter(student => student !== studentToRemove));
+    form.setValue('students', currentStudents.filter(student => student.name !== studentToRemove.name || student.parentEmail !== studentToRemove.parentEmail));
   };
   
   const handleAddBusStop = () => {
@@ -138,9 +150,11 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit }: BusFormPro
         lastOilChange: format(values.lastOilChange, 'yyyy-MM-dd'),
         insuranceExpiry: format(values.insuranceExpiry, 'yyyy-MM-dd'),
         inspectionCertificateExpiry: format(values.inspectionCertificateExpiry, 'yyyy-MM-dd'),
+        // students are not needed for maintenance schedule generation
+        students: undefined, 
       };
 
-      const result = await generateMaintenanceSchedule(aiInput);
+      const result = await generateMaintenanceSchedule(aiInput as any);
       
       const newMaintenanceSchedule: MaintenanceTask[] = result.maintenanceSchedule.map((task, index) => ({
         id: `task-${Date.now()}-${index}`,
@@ -243,24 +257,26 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit }: BusFormPro
               )} />
             </div>
 
-            <div className="space-y-4">
-              <FormItem>
-                <FormLabel>Students</FormLabel>
-                <div className="flex gap-2">
-                  <Input value={studentInput} onChange={(e) => setStudentInput(e.target.value)} placeholder="Enter student name"/>
-                  <Button type="button" onClick={handleAddStudent}>Add</Button>
+            <div className="space-y-4 rounded-md border p-4">
+              <FormLabel>Students</FormLabel>
+                <div className="grid grid-cols-2 gap-2">
+                  <Input value={studentNameInput} onChange={(e) => setStudentNameInput(e.target.value)} placeholder="Student Name"/>
+                  <Input value={parentEmailInput} onChange={(e) => setParentEmailInput(e.target.value)} placeholder="Parent's Email"/>
                 </div>
+                <Button type="button" onClick={handleAddStudent} className="w-full">Add Student</Button>
                 <div className="flex flex-wrap gap-2 mt-2">
                   {form.watch('students')?.map(student => (
-                    <Badge key={student} variant="secondary" className="flex items-center gap-1">
-                      {student}
+                    <Badge key={student.parentEmail} variant="secondary" className="flex items-center gap-1">
+                      {student.name} ({student.parentEmail})
                       <button type="button" onClick={() => handleRemoveStudent(student)} className="rounded-full hover:bg-muted-foreground/20">
                         <XIcon className="h-3 w-3" />
                       </button>
                     </Badge>
                   ))}
                 </div>
-              </FormItem>
+              </div>
+
+            <div className="space-y-4 rounded-md border p-4">
               <FormItem>
                 <FormLabel>Bus Stops</FormLabel>
                 <div className="flex gap-2">
