@@ -8,13 +8,14 @@ import { collection, addDoc, query, where, onSnapshot, doc, deleteDoc } from 'fi
 import { z } from 'zod';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Loader2, Trash } from 'lucide-react';
+import { Loader2, Trash, ArrowLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { useToast } from '@/hooks/use-toast';
 import type { Manager } from '@/types';
+import { useRouter } from 'next/navigation';
 
 const managerFormSchema = z.object({
   name: z.string().min(1, 'Manager name is required.'),
@@ -30,6 +31,7 @@ export default function SettingsPage() {
   const [loadingManagers, setLoadingManagers] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const { toast } = useToast();
+  const router = useRouter();
 
   const form = useForm<ManagerFormValues>({
     resolver: zodResolver(managerFormSchema),
@@ -95,8 +97,16 @@ export default function SettingsPage() {
   return (
     <div className="p-4 sm:px-6 sm:py-0 md:gap-8 md:p-6">
       <div className="mb-6 max-w-3xl mx-auto">
-        <h1 className="font-headline text-2xl font-bold md:text-3xl">Settings</h1>
-        <p className="text-muted-foreground">Manage your school's settings and team members.</p>
+        <div className="flex items-center gap-4 mb-4">
+             <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => router.back()}>
+                <ArrowLeft className="h-4 w-4" />
+                <span className="sr-only">Back</span>
+            </Button>
+            <div>
+                <h1 className="font-headline text-2xl font-bold md:text-3xl">Settings</h1>
+                <p className="text-muted-foreground">Manage your school's settings and team members.</p>
+            </div>
+        </div>
       </div>
 
       <Card className="max-w-3xl mx-auto">
