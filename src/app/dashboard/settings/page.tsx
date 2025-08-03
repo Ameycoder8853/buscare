@@ -39,6 +39,7 @@ export default function SettingsPage() {
   const [managers, setManagers] = useState<Manager[]>([]);
   const [loadingManagers, setLoadingManagers] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
+  const [isManager, setIsManager] = useState(false);
   const { toast } = useToast();
   const router = useRouter();
 
@@ -62,6 +63,24 @@ export default function SettingsPage() {
   });
 
   useEffect(() => {
+    const managerEmail = localStorage.getItem('managerEmail');
+    if (managerEmail) {
+      setIsManager(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    const schoolId = localStorage.getItem('schoolId');
+    if (schoolId) {
+        const fetchSchoolProfile = async () => {
+            const schoolDocRef = doc(db, 'schools', schoolId);
+            const schoolDoc = await getDoc(schoolDocRef);
+            if (schoolDoc.exists()) {
+                profileForm.reset(schoolDoc.data() as ProfileFormValues);
+            }
+        }
+        fetchSchoolProfile();
+    }
     if (user) {
       setLoadingManagers(true);
       const q = query(collection(db, 'managers'), where('schoolId', '==', user.uid));
@@ -73,16 +92,6 @@ export default function SettingsPage() {
         setManagers(managersData);
         setLoadingManagers(false);
       });
-
-      const fetchSchoolProfile = async () => {
-        const schoolDocRef = doc(db, 'schools', user.uid);
-        const schoolDoc = await getDoc(schoolDocRef);
-        if (schoolDoc.exists()) {
-            profileForm.reset(schoolDoc.data() as ProfileFormValues);
-        }
-      }
-      fetchSchoolProfile();
-
       return () => unsubscribe();
     }
   }, [user, profileForm]);
@@ -113,10 +122,11 @@ export default function SettingsPage() {
   };
 
   const onProfileSubmit = async (values: ProfileFormValues) => {
-    if (!user) return;
+    const schoolId = localStorage.getItem('schoolId');
+    if (!schoolId) return;
     setIsSaving(true);
     try {
-      const schoolDocRef = doc(db, 'schools', user.uid);
+      const schoolDocRef = doc(db, 'schools', schoolId);
       await updateDoc(schoolDocRef, values);
        toast({
         title: 'Profile Updated',
@@ -160,9 +170,9 @@ export default function SettingsPage() {
       </div>
 
        <Tabs defaultValue="profile" className="max-w-4xl mx-auto">
-        <TabsList className="grid w-full grid-cols-2">
+        <TabsList className={cn("grid w-full", isManager ? "grid-cols-1" : "grid-cols-2")}>
             <TabsTrigger value="profile">Profile</TabsTrigger>
-            <TabsTrigger value="team">Team Management</TabsTrigger>
+            {!isManager && <TabsTrigger value="team">Team Management</TabsTrigger>}
         </TabsList>
         <TabsContent value="profile">
              <Card>
@@ -196,61 +206,63 @@ export default function SettingsPage() {
                 </CardContent>
              </Card>
         </TabsContent>
-        <TabsContent value="team">
-            <Card>
-                <CardHeader>
-                <CardTitle>Team Management</CardTitle>
-                <CardDescription>Add or remove managers for your school.</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-6">
-                    <div>
-                        <h3 className="font-medium mb-4">Add New Manager</h3>
-                        <Form {...managerForm}>
-                            <form onSubmit={managerForm.handleSubmit(onManagerSubmit)} className="space-y-4">
-                                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                                    <FormField control={managerForm.control} name="name" render={({ field }) => (
-                                        <FormItem><FormLabel>Name</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
-                                    )} />
-                                    <FormField control={managerForm.control} name="email" render={({ field }) => (
-                                        <FormItem><FormLabel>Email</FormLabel><FormControl><Input type="email" {...field} /></FormControl><FormMessage /></FormItem>
-                                    )} />
-                                    <FormField control={managerForm.control} name="password" render={({ field }) => (
-                                        <FormItem><FormLabel>Password</FormLabel><FormControl><Input type="password" {...field} /></FormControl><FormMessage /></FormItem>
-                                    )} />
-                                </div>
-                                <Button type="submit" disabled={isSaving}>
-                                {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                                    Add Manager
-                                </Button>
-                            </form>
-                        </Form>
-                    </div>
-                    <div className="space-y-4">
-                        <h3 className="font-medium">Current Managers</h3>
-                        {isLoading ? (
-                            <p className="text-muted-foreground">Loading managers...</p>
-                        ) : managers.length > 0 ? (
-                            <ul className="space-y-2">
-                                {managers.map(manager => (
-                                    <li key={manager.id} className="flex items-center justify-between rounded-md border p-3">
-                                    <div>
-                                            <p className="font-semibold">{manager.name}</p>
-                                            <p className="text-sm text-muted-foreground">{manager.email}</p>
+        {!isManager && (
+            <TabsContent value="team">
+                <Card>
+                    <CardHeader>
+                    <CardTitle>Team Management</CardTitle>
+                    <CardDescription>Add or remove managers for your school.</CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-6">
+                        <div>
+                            <h3 className="font-medium mb-4">Add New Manager</h3>
+                            <Form {...managerForm}>
+                                <form onSubmit={managerForm.handleSubmit(onManagerSubmit)} className="space-y-4">
+                                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                        <FormField control={managerForm.control} name="name" render={({ field }) => (
+                                            <FormItem><FormLabel>Name</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                                        )} />
+                                        <FormField control={managerForm.control} name="email" render={({ field }) => (
+                                            <FormItem><FormLabel>Email</FormLabel><FormControl><Input type="email" {...field} /></FormControl><FormMessage /></FormItem>
+                                        )} />
+                                        <FormField control={managerForm.control} name="password" render={({ field }) => (
+                                            <FormItem><FormLabel>Password</FormLabel><FormControl><Input type="password" {...field} /></FormControl><FormMessage /></FormItem>
+                                        )} />
                                     </div>
-                                        <Button variant="ghost" size="icon" onClick={() => deleteManager(manager.id)}>
-                                            <Trash className="h-4 w-4 text-destructive" />
-                                            <span className="sr-only">Remove manager</span>
-                                        </Button>
-                                    </li>
-                                ))}
-                            </ul>
-                        ) : (
-                            <p className="text-muted-foreground text-sm">No managers have been added yet.</p>
-                        )}
-                    </div>
-                </CardContent>
-            </Card>
-        </TabsContent>
+                                    <Button type="submit" disabled={isSaving}>
+                                    {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                                        Add Manager
+                                    </Button>
+                                </form>
+                            </Form>
+                        </div>
+                        <div className="space-y-4">
+                            <h3 className="font-medium">Current Managers</h3>
+                            {isLoading ? (
+                                <p className="text-muted-foreground">Loading managers...</p>
+                            ) : managers.length > 0 ? (
+                                <ul className="space-y-2">
+                                    {managers.map(manager => (
+                                        <li key={manager.id} className="flex items-center justify-between rounded-md border p-3">
+                                        <div>
+                                                <p className="font-semibold">{manager.name}</p>
+                                                <p className="text-sm text-muted-foreground">{manager.email}</p>
+                                        </div>
+                                            <Button variant="ghost" size="icon" onClick={() => deleteManager(manager.id)}>
+                                                <Trash className="h-4 w-4 text-destructive" />
+                                                <span className="sr-only">Remove manager</span>
+                                            </Button>
+                                        </li>
+                                    ))}
+                                </ul>
+                            ) : (
+                                <p className="text-muted-foreground text-sm">No managers have been added yet.</p>
+                            )}
+                        </div>
+                    </CardContent>
+                </Card>
+            </TabsContent>
+        )}
       </Tabs>
     </div>
   );
