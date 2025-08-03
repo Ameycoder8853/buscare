@@ -89,12 +89,9 @@ export function UserNav() {
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuGroup>
-          <DropdownMenuItem>
-            Profile
-          </DropdownMenuItem>
           {!isManager && (
              <DropdownMenuItem onSelect={() => router.push('/dashboard/settings')}>
-                Settings
+                Profile
               </DropdownMenuItem>
           )}
           <DropdownMenuItem>
