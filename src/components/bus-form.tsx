@@ -28,7 +28,7 @@ const studentSchema = z.object({
   password: z.string().min(6, 'Password must be at least 6 characters'),
 });
 
-const formSchema = z.object({
+const baseFormSchema = z.object({
   busNumber: z.string().min(1, 'Bus number is required'),
   driver: z.string().min(1, 'Driver name is required'),
   driverEmail: z.string().email("Driver's email is required."),
@@ -48,7 +48,9 @@ const formSchema = z.object({
   busStops: z.array(z.string()).optional(),
 });
 
-type BusFormValues = z.infer<typeof formSchema>;
+const createBusSchema = baseFormSchema.extend({
+    driverPassword: z.string().min(6, 'Driver password is required and must be at least 6 characters.'),
+});
 
 interface BusFormProps {
   open: boolean;
@@ -65,18 +67,11 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit }: BusFormPro
   const [parentPasswordInput, setParentPasswordInput] = useState('');
   const [busStopInput, setBusStopInput] = useState('');
 
+  const formSchema = busToEdit ? baseFormSchema : createBusSchema;
+  type BusFormValues = z.infer<typeof formSchema>;
+
   const form = useForm<BusFormValues>({
-    resolver: zodResolver(
-      formSchema.superRefine((data, ctx) => {
-        if (!busToEdit && (!data.driverPassword || data.driverPassword.length < 6)) {
-          ctx.addIssue({
-            code: z.ZodIssueCode.custom,
-            path: ['driverPassword'],
-            message: 'Driver password is required and must be at least 6 characters.',
-          });
-        }
-      })
-    ),
+    resolver: zodResolver(formSchema),
     defaultValues: {
       busNumber: '',
       driver: '',
@@ -95,6 +90,8 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit }: BusFormPro
   });
 
   useEffect(() => {
+    // Reset form validation and values when the bus being edited changes
+    form.reset(); // Clear previous validation errors
     if (busToEdit) {
       form.reset({
         ...busToEdit,
