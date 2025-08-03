@@ -13,12 +13,13 @@ import { format } from 'date-fns';
 
 interface BusCardProps {
   bus: Bus;
-  onEdit: (bus: Bus) => void;
-  onDelete: (busId: string) => void;
-  onTaskToggle: (busId: string, taskId: string, completed: boolean) => void;
+  onEdit?: (bus: Bus) => void;
+  onDelete?: (busId: string) => void;
+  onTaskToggle?: (busId: string, taskId: string, completed: boolean) => void;
+  isParentView?: boolean;
 }
 
-export function BusCard({ bus, onEdit, onDelete, onTaskToggle }: BusCardProps) {
+export function BusCard({ bus, onEdit, onDelete, onTaskToggle, isParentView = false }: BusCardProps) {
   const upcomingTasks = bus.maintenanceSchedule.filter(task => !task.completed).length;
 
   return (
@@ -35,20 +36,22 @@ export function BusCard({ bus, onEdit, onDelete, onTaskToggle }: BusCardProps) {
             <CardDescription>{bus.driverPhoneNumber}</CardDescription>
           </div>
         </div>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon" className="h-8 w-8 flex-shrink-0">
-              <MoreVertical className="h-4 w-4" />
-              <span className="sr-only">More options</span>
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem onClick={() => onEdit(bus)}>Edit</DropdownMenuItem>
-            <DropdownMenuItem onClick={() => onDelete(bus.id)} className="text-destructive">
-              Delete
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        {!isParentView && onEdit && onDelete && (
+            <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="icon" className="h-8 w-8 flex-shrink-0">
+                <MoreVertical className="h-4 w-4" />
+                <span className="sr-only">More options</span>
+                </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+                <DropdownMenuItem onClick={() => onEdit(bus)}>Edit</DropdownMenuItem>
+                <DropdownMenuItem onClick={() => onDelete(bus.id)} className="text-destructive">
+                Delete
+                </DropdownMenuItem>
+            </DropdownMenuContent>
+            </DropdownMenu>
+        )}
       </CardHeader>
       <CardContent className="flex-grow space-y-4">
         <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
@@ -83,33 +86,35 @@ export function BusCard({ bus, onEdit, onDelete, onTaskToggle }: BusCardProps) {
             <AccordionContent className="pt-2">
                <MaintenanceList
                 tasks={bus.maintenanceSchedule}
-                onTaskToggle={(taskId, completed) => onTaskToggle(bus.id, taskId, completed)}
+                onTaskToggle={onTaskToggle ? (taskId, completed) => onTaskToggle(bus.id, taskId, completed) : undefined}
               />
             </AccordionContent>
           </AccordionItem>
-          <AccordionItem value="students">
-            <AccordionTrigger className="rounded-md bg-muted/50 px-4 py-2 text-sm font-semibold hover:no-underline">
-              <div className="flex items-center gap-2">
-                <Users className="h-4 w-4" />
-                <span>{bus.students?.length || 0} Students</span>
-              </div>
-            </AccordionTrigger>
-            <AccordionContent className="pt-2 px-4 space-y-2">
-              {bus.students?.length > 0 ? (
-                bus.students.map((student: Student, index: number) => (
-                  <div key={index} className="text-sm flex justify-between items-center">
-                    <span>{student.name}</span>
-                    <div className="flex items-center gap-1 text-muted-foreground">
-                      <Mail className="h-3 w-3" />
-                      <span>{student.parentEmail}</span>
+          {!isParentView && (
+            <AccordionItem value="students">
+                <AccordionTrigger className="rounded-md bg-muted/50 px-4 py-2 text-sm font-semibold hover:no-underline">
+                <div className="flex items-center gap-2">
+                    <Users className="h-4 w-4" />
+                    <span>{bus.students?.length || 0} Students</span>
+                </div>
+                </AccordionTrigger>
+                <AccordionContent className="pt-2 px-4 space-y-2">
+                {bus.students?.length > 0 ? (
+                    bus.students.map((student: Student, index: number) => (
+                    <div key={index} className="text-sm flex justify-between items-center">
+                        <span>{student.name}</span>
+                        <div className="flex items-center gap-1 text-muted-foreground">
+                        <Mail className="h-3 w-3" />
+                        <span>{student.parentEmail}</span>
+                        </div>
                     </div>
-                  </div>
-                ))
-              ) : (
-                <p className="text-sm text-muted-foreground">No students assigned.</p>
-              )}
-            </AccordionContent>
-          </AccordionItem>
+                    ))
+                ) : (
+                    <p className="text-sm text-muted-foreground">No students assigned.</p>
+                )}
+                </AccordionContent>
+            </AccordionItem>
+          )}
           <AccordionItem value="bus-stops" className="border-b-0">
             <AccordionTrigger className="rounded-md bg-muted/50 px-4 py-2 text-sm font-semibold hover:no-underline">
               <div className="flex items-center gap-2">

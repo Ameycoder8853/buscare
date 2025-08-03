@@ -8,21 +8,57 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import Logo from '@/components/logo';
 import { useSignInWithEmailAndPassword } from 'react-firebase-hooks/auth';
-import { auth } from '@/lib/firebase/config';
+import { auth, db } from '@/lib/firebase/config';
 import { FormEvent, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2 } from 'lucide-react';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { collection, getDocs, query, where } from 'firebase/firestore';
+
+type Role = 'school' | 'parent' | 'manager' | 'driver';
 
 export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [role, setRole] = useState<Role>('school');
   const [signInWithEmailAndPassword, user, loading, error] = useSignInWithEmailAndPassword(auth);
   const router = useRouter();
   const { toast } = useToast();
+  const [isLoggingIn, setIsLoggingIn] = useState(false);
 
-  const handleSignIn = async (e: FormEvent) => {
-    e.preventDefault();
+  const handleParentLogin = async () => {
+    setIsLoggingIn(true);
+    try {
+      const q = query(collection(db, 'parents'), where('email', '==', email), where('password', '==', password));
+      const querySnapshot = await getDocs(q);
+      if (querySnapshot.empty) {
+        toast({
+          variant: 'destructive',
+          title: 'Error signing in',
+          description: 'Invalid email or password for parent.',
+        });
+      } else {
+        const parentDoc = querySnapshot.docs[0];
+        // In a real app, you'd use a secure token.
+        // For this demo, we store the parent's email in localStorage to "log them in".
+        localStorage.setItem('parentEmail', parentDoc.data().email);
+        router.push('/parent/dashboard');
+      }
+    } catch (e) {
+      console.error(e);
+      toast({
+        variant: 'destructive',
+        title: 'Login Error',
+        description: 'An unexpected error occurred.',
+      });
+    } finally {
+      setIsLoggingIn(false);
+    }
+  };
+
+  const handleSchoolLogin = async () => {
+    setIsLoggingIn(true);
     try {
       const res = await signInWithEmailAndPassword(email, password);
       if (res) {
@@ -30,6 +66,24 @@ export default function LoginPage() {
       }
     } catch (e) {
       console.error(e);
+    } finally {
+      setIsLoggingIn(false);
+    }
+  };
+
+
+  const handleSignIn = async (e: FormEvent) => {
+    e.preventDefault();
+    if (role === 'school') {
+      await handleSchoolLogin();
+    } else if (role === 'parent') {
+      await handleParentLogin();
+    } else {
+       toast({
+        variant: 'destructive',
+        title: 'Coming Soon',
+        description: `${role.charAt(0).toUpperCase() + role.slice(1)} login is not yet available.`,
+      });
     }
   };
 
@@ -43,6 +97,8 @@ export default function LoginPage() {
     }
   }, [error, toast]);
 
+  const isLoading = loading || isLoggingIn;
+
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-background p-4">
       <div className="w-full max-w-md">
@@ -52,14 +108,31 @@ export default function LoginPage() {
               <Logo />
             </div>
             <CardTitle className="font-headline text-2xl">Welcome Back to BusCare</CardTitle>
-            <CardDescription>Enter your credentials to access your school's dashboard.</CardDescription>
+            <CardDescription>Enter your credentials to access your dashboard.</CardDescription>
           </CardHeader>
           <CardContent>
             <form onSubmit={handleSignIn}>
               <div className="space-y-4">
+                 <div className="space-y-2">
+                    <Label>Sign in as</Label>
+                    <RadioGroup defaultValue="school" onValueChange={(value) => setRole(value as Role)} className="grid grid-cols-2 gap-4">
+                      <div>
+                        <RadioGroupItem value="school" id="school" className="peer sr-only" />
+                        <Label htmlFor="school" className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary">
+                          School
+                        </Label>
+                      </div>
+                       <div>
+                        <RadioGroupItem value="parent" id="parent" className="peer sr-only" />
+                        <Label htmlFor="parent" className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary">
+                          Parent
+                        </Label>
+                      </div>
+                    </RadioGroup>
+                </div>
                 <div className="space-y-2">
                   <Label htmlFor="email">Email</Label>
-                  <Input id="email" type="email" placeholder="school@example.com" required value={email} onChange={(e) => setEmail(e.target.value)} />
+                  <Input id="email" type="email" placeholder="you@example.com" required value={email} onChange={(e) => setEmail(e.target.value)} />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="password">Password</Label>
@@ -67,14 +140,14 @@ export default function LoginPage() {
                 </div>
               </div>
               <div className="mt-6 flex flex-col gap-4">
-                <Button type="submit" className="w-full" disabled={loading}>
-                  {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                <Button type="submit" className="w-full" disabled={isLoading}>
+                  {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                   Sign In
                 </Button>
               </div>
             </form>
             <div className="mt-4 text-center text-sm">
-              Don't have an account?{' '}
+              Don't have a school account?{' '}
               <Link href="/register" className="underline">
                 Register here
               </Link>

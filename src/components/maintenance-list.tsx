@@ -1,3 +1,4 @@
+
 'use client';
 
 import type { MaintenanceTask } from '@/types';
@@ -8,7 +9,7 @@ import { format, isPast } from 'date-fns';
 
 interface MaintenanceListProps {
   tasks: MaintenanceTask[];
-  onTaskToggle: (taskId: string, completed: boolean) => void;
+  onTaskToggle?: (taskId: string, completed: boolean) => void;
 }
 
 export function MaintenanceList({ tasks, onTaskToggle }: MaintenanceListProps) {
@@ -35,15 +36,17 @@ export function MaintenanceList({ tasks, onTaskToggle }: MaintenanceListProps) {
               <Checkbox
                 id={`task-${task.id}`}
                 checked={task.completed}
-                onCheckedChange={(checked) => onTaskToggle(task.id, !!checked)}
+                onCheckedChange={(checked) => onTaskToggle?.(task.id, !!checked)}
                 aria-label={`Mark task ${task.task} as complete`}
+                disabled={!onTaskToggle}
               />
               <div>
                 <label
                   htmlFor={`task-${task.id}`}
                   className={cn(
                     'font-medium',
-                    task.completed && 'line-through'
+                    task.completed && 'line-through',
+                    !onTaskToggle && 'cursor-default'
                   )}
                 >
                   {task.task}
