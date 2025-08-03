@@ -22,11 +22,21 @@ export default function DashboardPage() {
   const [filter, setFilter] = useState<'all' | 'overdue'>('all');
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingBus, setEditingBus] = useState<Bus | null>(null);
+  const [schoolId, setSchoolId] = useState<string | null>(null);
 
   useEffect(() => {
-    if (user) {
+    const managerSchoolId = localStorage.getItem('schoolId');
+    if (managerSchoolId) {
+      setSchoolId(managerSchoolId);
+    } else if (user) {
+      setSchoolId(user.uid);
+    }
+  }, [user]);
+
+  useEffect(() => {
+    if (schoolId) {
       setLoadingBuses(true);
-      const q = query(collection(db, 'buses'), where('schoolId', '==', user.uid));
+      const q = query(collection(db, 'buses'), where('schoolId', '==', schoolId));
       const unsubscribe = onSnapshot(q, (querySnapshot) => {
         const busesData: Bus[] = [];
         querySnapshot.forEach((doc) => {
@@ -38,7 +48,7 @@ export default function DashboardPage() {
 
       return () => unsubscribe();
     }
-  }, [user]);
+  }, [schoolId]);
 
   const handleEditBus = (bus: Bus) => {
     setEditingBus(bus);
@@ -55,13 +65,13 @@ export default function DashboardPage() {
   };
 
   const handleBusSave = async (busData: Omit<Bus, 'id' | 'schoolId'>, busId?: string) => {
-    if (!user) return;
+    if (!schoolId) return;
     
     if (busId) { // Existing bus
       const busRef = doc(db, 'buses', busId);
       await updateDoc(busRef, busData);
     } else { // New bus
-      await addDoc(collection(db, 'buses'), { ...busData, schoolId: user.uid });
+      await addDoc(collection(db, 'buses'), { ...busData, schoolId: schoolId });
     }
   };
 

@@ -16,6 +16,13 @@ export interface Student {
   password?: string;
 }
 
+export interface Manager {
+    id: string;
+    schoolId: string;
+    name: string;
+    email: string;
+}
+
 export interface Bus {
   id: string;
   schoolId?: string; // Foreign key to the school

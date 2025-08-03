@@ -85,12 +85,43 @@ export default function LoginPage() {
     }
   };
 
+  const handleManagerLogin = async () => {
+    setIsLoggingIn(true);
+    try {
+      const q = query(collection(db, 'managers'), where('email', '==', email), where('password', '==', password));
+      const querySnapshot = await getDocs(q);
+      if (querySnapshot.empty) {
+        toast({
+          variant: 'destructive',
+          title: 'Error signing in',
+          description: 'Invalid email or password for manager.',
+        });
+      } else {
+        const managerDoc = querySnapshot.docs[0];
+        localStorage.setItem('managerEmail', managerDoc.data().email);
+        localStorage.setItem('schoolId', managerDoc.data().schoolId); // Store schoolId for the manager
+        router.push('/dashboard');
+      }
+    } catch (e) {
+      console.error(e);
+      toast({
+        variant: 'destructive',
+        title: 'Login Error',
+        description: 'An unexpected error occurred.',
+      });
+    } finally {
+      setIsLoggingIn(false);
+    }
+  };
+
 
   const handleSchoolLogin = async () => {
     setIsLoggingIn(true);
     try {
       const res = await signInWithEmailAndPassword(email, password);
       if (res) {
+        localStorage.removeItem('managerEmail'); // Clear manager session
+        localStorage.setItem('schoolId', res.user.uid);
         router.push('/dashboard');
       }
     } catch (e) {
@@ -109,6 +140,8 @@ export default function LoginPage() {
       await handleParentLogin();
     } else if (role === 'driver') {
       await handleDriverLogin();
+    } else if (role === 'manager') {
+        await handleManagerLogin();
     } else {
        toast({
         variant: 'destructive',
@@ -146,11 +179,17 @@ export default function LoginPage() {
               <div className="space-y-4">
                  <div className="space-y-2">
                     <Label>Sign in as</Label>
-                    <RadioGroup defaultValue="school" onValueChange={(value) => setRole(value as Role)} className="grid grid-cols-3 gap-4">
+                    <RadioGroup defaultValue="school" onValueChange={(value) => setRole(value as Role)} className="grid grid-cols-4 gap-4">
                       <div>
                         <RadioGroupItem value="school" id="school" className="peer sr-only" />
                         <Label htmlFor="school" className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary">
                           School
+                        </Label>
+                      </div>
+                      <div>
+                        <RadioGroupItem value="manager" id="manager" className="peer sr-only" />
+                        <Label htmlFor="manager" className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary">
+                          Manager
                         </Label>
                       </div>
                        <div>

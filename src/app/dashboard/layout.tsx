@@ -4,7 +4,7 @@
 import { useAuthState } from 'react-firebase-hooks/auth';
 import { auth } from '@/lib/firebase/config';
 import { useRouter } from 'next/navigation';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 
 export default function DashboardLayout({
@@ -13,15 +13,28 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }) {
   const [user, loading] = useAuthState(auth);
+  const [isManager, setIsManager] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
   const router = useRouter();
 
   useEffect(() => {
-    if (!loading && !user) {
-      router.push('/');
+    const managerEmail = localStorage.getItem('managerEmail');
+    if (managerEmail) {
+      setIsManager(true);
     }
-  }, [user, loading, router]);
+  }, []);
 
-  if (loading) {
+  useEffect(() => {
+    if (!loading) {
+      if (!user && !isManager) {
+        router.push('/');
+      } else {
+        setIsLoading(false);
+      }
+    }
+  }, [user, loading, router, isManager]);
+
+  if (isLoading) {
     return (
         <div className="flex min-h-screen w-full flex-col items-center justify-center bg-muted/40">
             <Loader2 className="h-16 w-16 animate-spin" />
@@ -30,7 +43,7 @@ export default function DashboardLayout({
     );
   }
 
-  if (user) {
+  if (user || isManager) {
     return <>{children}</>;
   }
 

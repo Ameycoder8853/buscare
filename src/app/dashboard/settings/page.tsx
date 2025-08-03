@@ -1,0 +1,157 @@
+
+'use client';
+
+import { useState, useEffect } from 'react';
+import { useAuthState } from 'react-firebase-hooks/auth';
+import { auth, db } from '@/lib/firebase/config';
+import { collection, addDoc, query, where, onSnapshot, doc, deleteDoc } from 'firebase/firestore';
+import { z } from 'zod';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { Loader2, Trash } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { useToast } from '@/hooks/use-toast';
+import type { Manager } from '@/types';
+
+const managerFormSchema = z.object({
+  name: z.string().min(1, 'Manager name is required.'),
+  email: z.string().email('Invalid email address.'),
+  password: z.string().min(6, 'Password must be at least 6 characters.'),
+});
+
+type ManagerFormValues = z.infer<typeof managerFormSchema>;
+
+export default function SettingsPage() {
+  const [user, loadingAuth] = useAuthState(auth);
+  const [managers, setManagers] = useState<Manager[]>([]);
+  const [loadingManagers, setLoadingManagers] = useState(true);
+  const [isSaving, setIsSaving] = useState(false);
+  const { toast } = useToast();
+
+  const form = useForm<ManagerFormValues>({
+    resolver: zodResolver(managerFormSchema),
+    defaultValues: {
+      name: '',
+      email: '',
+      password: '',
+    },
+  });
+
+  useEffect(() => {
+    if (user) {
+      setLoadingManagers(true);
+      const q = query(collection(db, 'managers'), where('schoolId', '==', user.uid));
+      const unsubscribe = onSnapshot(q, (querySnapshot) => {
+        const managersData: Manager[] = [];
+        querySnapshot.forEach((doc) => {
+          managersData.push({ id: doc.id, ...doc.data() } as Manager);
+        });
+        setManagers(managersData);
+        setLoadingManagers(false);
+      });
+
+      return () => unsubscribe();
+    }
+  }, [user]);
+
+  const onSubmit = async (values: ManagerFormValues) => {
+    if (!user) return;
+    setIsSaving(true);
+    try {
+      await addDoc(collection(db, 'managers'), {
+        ...values,
+        schoolId: user.uid,
+      });
+      toast({
+        title: 'Manager Added',
+        description: `${values.name} can now manage the school's buses.`,
+      });
+      form.reset();
+    } catch (error) {
+      console.error('Error adding manager:', error);
+      toast({
+        variant: 'destructive',
+        title: 'Error',
+        description: 'Failed to add manager. Please try again.',
+      });
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const deleteManager = async (managerId: string) => {
+    await deleteDoc(doc(db, "managers", managerId));
+     toast({
+        title: 'Manager Removed',
+        description: `The manager has been removed successfully.`,
+      });
+  };
+
+  const isLoading = loadingAuth || loadingManagers;
+
+  return (
+    <div className="p-4 sm:px-6 sm:py-0 md:gap-8 md:p-6">
+      <div className="mb-6 max-w-3xl mx-auto">
+        <h1 className="font-headline text-2xl font-bold md:text-3xl">Settings</h1>
+        <p className="text-muted-foreground">Manage your school's settings and team members.</p>
+      </div>
+
+      <Card className="max-w-3xl mx-auto">
+        <CardHeader>
+          <CardTitle>Team Management</CardTitle>
+          <CardDescription>Add or remove managers for your school.</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-6">
+            <div>
+                <h3 className="font-medium mb-4">Add New Manager</h3>
+                <Form {...form}>
+                    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                             <FormField control={form.control} name="name" render={({ field }) => (
+                                <FormItem><FormLabel>Name</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                            )} />
+                             <FormField control={form.control} name="email" render={({ field }) => (
+                                <FormItem><FormLabel>Email</FormLabel><FormControl><Input type="email" {...field} /></FormControl><FormMessage /></FormItem>
+                            )} />
+                             <FormField control={form.control} name="password" render={({ field }) => (
+                                <FormItem><FormLabel>Password</FormLabel><FormControl><Input type="password" {...field} /></FormControl><FormMessage /></FormItem>
+                            )} />
+                        </div>
+                        <Button type="submit" disabled={isSaving}>
+                           {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                            Add Manager
+                        </Button>
+                    </form>
+                </Form>
+            </div>
+            <div className="space-y-4">
+                <h3 className="font-medium">Current Managers</h3>
+                 {isLoading ? (
+                    <p className="text-muted-foreground">Loading managers...</p>
+                 ) : managers.length > 0 ? (
+                    <ul className="space-y-2">
+                        {managers.map(manager => (
+                            <li key={manager.id} className="flex items-center justify-between rounded-md border p-3">
+                               <div>
+                                    <p className="font-semibold">{manager.name}</p>
+                                    <p className="text-sm text-muted-foreground">{manager.email}</p>
+                               </div>
+                                <Button variant="ghost" size="icon" onClick={() => deleteManager(manager.id)}>
+                                    <Trash className="h-4 w-4 text-destructive" />
+                                    <span className="sr-only">Remove manager</span>
+                                </Button>
+                            </li>
+                        ))}
+                    </ul>
+                 ) : (
+                    <p className="text-muted-foreground text-sm">No managers have been added yet.</p>
+                 )}
+            </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

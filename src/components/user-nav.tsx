@@ -17,16 +17,34 @@ import { useAuthState, useSignOut } from 'react-firebase-hooks/auth';
 import { auth, db } from '@/lib/firebase/config';
 import { doc, getDoc } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 
 export function UserNav() {
   const [user] = useAuthState(auth);
   const [signOut] = useSignOut(auth);
   const [schoolName, setSchoolName] = useState('');
   const [schoolEmail, setSchoolEmail] = useState('');
+  const [isManager, setIsManager] = useState(false);
+  const router = useRouter();
+
 
   useEffect(() => {
-    const fetchSchoolData = async () => {
-      if (user) {
+    const fetchUserData = async () => {
+      const managerEmail = localStorage.getItem('managerEmail');
+      const schoolId = localStorage.getItem('schoolId');
+
+      if (managerEmail && schoolId) {
+        setIsManager(true);
+        setSchoolEmail(managerEmail);
+        const schoolDocRef = doc(db, 'schools', schoolId);
+        const schoolDoc = await getDoc(schoolDocRef);
+        if (schoolDoc.exists()) {
+          setSchoolName(schoolDoc.data().name);
+        } else {
+          setSchoolName('Manager Account');
+        }
+      } else if (user) {
+        setIsManager(false);
         const schoolDocRef = doc(db, 'schools', user.uid);
         const schoolDoc = await getDoc(schoolDocRef);
         if (schoolDoc.exists()) {
@@ -36,8 +54,19 @@ export function UserNav() {
         }
       }
     };
-    fetchSchoolData();
+    fetchUserData();
   }, [user]);
+  
+  const handleLogout = async () => {
+    if (isManager) {
+      localStorage.removeItem('managerEmail');
+      localStorage.removeItem('schoolId');
+      router.push('/');
+    } else {
+      await signOut();
+      localStorage.removeItem('schoolId');
+    }
+  }
 
   return (
     <DropdownMenu>
@@ -45,7 +74,7 @@ export function UserNav() {
         <Button variant="ghost" className="relative h-8 w-8 rounded-full">
           <Avatar className="h-9 w-9">
             <AvatarImage src="https://placehold.co/40x40" alt="User avatar" data-ai-hint="user avatar" />
-            <AvatarFallback>{schoolName?.charAt(0) || 'S'}</AvatarFallback>
+            <AvatarFallback>{schoolName?.charAt(0)?.toUpperCase() || 'S'}</AvatarFallback>
           </Avatar>
         </Button>
       </DropdownMenuTrigger>
@@ -63,15 +92,17 @@ export function UserNav() {
           <DropdownMenuItem>
             Profile
           </DropdownMenuItem>
+          {!isManager && (
+             <DropdownMenuItem onSelect={() => router.push('/dashboard/settings')}>
+                Settings
+              </DropdownMenuItem>
+          )}
           <DropdownMenuItem>
             Billing
           </DropdownMenuItem>
-          <DropdownMenuItem>
-            Settings
-          </DropdownMenuItem>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
-        <DropdownMenuItem onClick={async () => await signOut()}>
+        <DropdownMenuItem onClick={handleLogout}>
           Log out
         </DropdownMenuItem>
       </DropdownMenuContent>
