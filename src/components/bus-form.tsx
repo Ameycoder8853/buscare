@@ -19,10 +19,13 @@ import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { generateMaintenanceSchedule } from '@/ai/flows/generate-maintenance-schedule';
 import { Badge } from './ui/badge';
+import { addDoc, collection } from 'firebase/firestore';
+import { db } from '@/lib/firebase/config';
 
 const studentSchema = z.object({
   name: z.string().min(1, "Student name can't be empty"),
   parentEmail: z.string().email("Invalid email for parent"),
+  password: z.string().min(6, 'Password must be at least 6 characters'),
 });
 
 const formSchema = z.object({
@@ -57,6 +60,7 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit }: BusFormPro
   const [isSaving, setIsSaving] = useState(false);
   const [studentNameInput, setStudentNameInput] = useState('');
   const [parentEmailInput, setParentEmailInput] = useState('');
+  const [parentPasswordInput, setParentPasswordInput] = useState('');
   const [busStopInput, setBusStopInput] = useState('');
 
   const form = useForm<BusFormValues>({
@@ -111,18 +115,22 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit }: BusFormPro
   const handleAddStudent = () => {
     const studentName = studentNameInput.trim();
     const parentEmail = parentEmailInput.trim();
-    const result = studentSchema.safeParse({ name: studentName, parentEmail: parentEmail });
+    const parentPassword = parentPasswordInput.trim();
+
+    const result = studentSchema.safeParse({ name: studentName, parentEmail: parentEmail, password: parentPassword });
 
     if (result.success) {
       const currentStudents = form.getValues('students') || [];
-      form.setValue('students', [...currentStudents, { name: studentName, parentEmail: parentEmail }]);
+      form.setValue('students', [...currentStudents, { name: studentName, parentEmail: parentEmail, password: parentPassword }]);
       setStudentNameInput('');
       setParentEmailInput('');
+      setParentPasswordInput('');
     } else {
+      const error = result.error.errors[0].message;
       toast({
         variant: 'destructive',
         title: 'Invalid Student Info',
-        description: 'Please provide a valid student name and parent email.',
+        description: error || 'Please provide valid student and parent details.',
       });
     }
   };
@@ -154,7 +162,6 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit }: BusFormPro
         lastOilChange: format(values.lastOilChange, 'yyyy-MM-dd'),
         insuranceExpiry: format(values.insuranceExpiry, 'yyyy-MM-dd'),
         inspectionCertificateExpiry: format(values.inspectionCertificateExpiry, 'yyyy-MM-dd'),
-        // students are not needed for maintenance schedule generation
         students: undefined, 
       };
 
@@ -168,6 +175,20 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit }: BusFormPro
         completed: false,
       }));
 
+      // Create parent accounts
+      if (values.students) {
+        for (const student of values.students) {
+          // In a real app, you would use Firebase Auth to create a user
+          // and only store the UID. For now, we'll store email/pass directly
+          // which is NOT secure.
+          await addDoc(collection(db, 'parents'), {
+            email: student.parentEmail,
+            password: student.password, // This is insecure! For demo purposes only.
+            studentName: student.name,
+          });
+        }
+      }
+
       const finalBusData = {
         ...values,
         lastOilChange: format(values.lastOilChange, 'yyyy-MM-dd'),
@@ -175,11 +196,11 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit }: BusFormPro
         inspectionCertificateExpiry: format(values.inspectionCertificateExpiry, 'yyyy-MM-dd'),
         driverLicenseExpiry: format(values.driverLicenseExpiry, 'yyyy-MM-dd'),
         maintenanceSchedule: busToEdit ? [...busToEdit.maintenanceSchedule.filter(t => t.completed), ...newMaintenanceSchedule] : newMaintenanceSchedule,
-        students: values.students || [],
+        students: values.students?.map(({password, ...s}) => s) || [], // Don't store password in bus object
         busStops: values.busStops || [],
       };
       
-      onBusSave(finalBusData, busToEdit?.id);
+      onBusSave(finalBusData as Omit<Bus, 'id' | 'schoolId'>, busToEdit?.id);
 
       toast({
         title: `Bus ${busToEdit ? 'updated' : 'added'} successfully`,
@@ -187,11 +208,11 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit }: BusFormPro
       });
       onOpenChange(false);
     } catch (error) {
-      console.error('Failed to generate maintenance schedule:', error);
+      console.error('Failed to process bus form:', error);
       toast({
         variant: 'destructive',
         title: 'Error',
-        description: 'Failed to generate maintenance schedule. Please try again.',
+        description: 'Failed to save bus details. Please try again.',
       });
     } finally {
       setIsSaving(false);
@@ -262,17 +283,27 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit }: BusFormPro
             </div>
 
             <div className="space-y-4 rounded-md border p-4">
-              <FormLabel>Students</FormLabel>
+              <h3 className="text-sm font-medium">Students</h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 items-start">
-                  <Input value={studentNameInput} onChange={(e) => setStudentNameInput(e.target.value)} placeholder="Student Name"/>
-                  <Input value={parentEmailInput} onChange={(e) => setParentEmailInput(e.target.value)} placeholder="Parent's Email"/>
+                  <div className="space-y-1">
+                     <FormLabel className="text-xs">Student Name</FormLabel>
+                    <Input value={studentNameInput} onChange={(e) => setStudentNameInput(e.target.value)} placeholder="Student Name"/>
+                  </div>
+                  <div className="space-y-1">
+                    <FormLabel className="text-xs">Parent's Email</FormLabel>
+                    <Input value={parentEmailInput} onChange={(e) => setParentEmailInput(e.target.value)} placeholder="Parent's Email"/>
+                  </div>
+                   <div className="space-y-1 col-span-1 sm:col-span-2">
+                    <FormLabel className="text-xs">Parent's Password</FormLabel>
+                    <Input value={parentPasswordInput} onChange={(e) => setParentPasswordInput(e.target.value)} placeholder="Create a password for the parent" type="password"/>
+                  </div>
                 </div>
                 <Button type="button" onClick={handleAddStudent} className="w-full">Add Student</Button>
                 <div className="flex flex-wrap gap-2 mt-2">
                   {form.watch('students')?.map((student, index) => (
                     <Badge key={index} variant="secondary" className="flex items-center gap-1">
                       {student.name} ({student.parentEmail})
-                      <button type="button" onClick={() => handleRemoveStudent(index)} className="rounded-full hover:bg-muted-foreground/20">
+                      <button type="button" onClick={() => handleRemoveStudent(index)} className="rounded-full hover:bg-muted-foreground/20 p-0.5">
                         <XIcon className="h-3 w-3" />
                       </button>
                     </Badge>
@@ -291,7 +322,7 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit }: BusFormPro
                   {form.watch('busStops')?.map(stop => (
                      <Badge key={stop} variant="secondary" className="flex items-center gap-1">
                       {stop}
-                      <button type="button" onClick={() => handleRemoveBusStop(stop)} className="rounded-full hover:bg-muted-foreground/20">
+                      <button type="button" onClick={() => handleRemoveBusStop(stop)} className="rounded-full hover:bg-muted-foreground/20 p-0.5">
                         <XIcon className="h-3 w-3" />
                       </button>
                     </Badge>

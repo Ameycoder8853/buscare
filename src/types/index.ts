@@ -10,6 +10,10 @@ export interface MaintenanceTask {
 export interface Student {
   name: string;
   parentEmail: string;
+  // This password is for the parent's account, not the student.
+  // In a real-world app, this would be handled more securely,
+  // likely by sending an invite link rather than setting a password directly.
+  password?: string;
 }
 
 export interface Bus {
