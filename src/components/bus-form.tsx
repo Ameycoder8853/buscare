@@ -32,7 +32,7 @@ const formSchema = z.object({
   busNumber: z.string().min(1, 'Bus number is required'),
   driver: z.string().min(1, 'Driver name is required'),
   driverEmail: z.string().email("Driver's email is required."),
-  driverPassword: z.string().min(6, 'Driver password must be at least 6 characters.'),
+  driverPassword: z.string().min(6, 'Driver password must be at least 6 characters.').optional().or(z.literal('')),
   driverPhoneNumber: z.string().min(1, "Driver's phone number is required"),
   driverLicenseExpiry: z.date({ required_error: "Driver's license expiry date is required." }),
   capacity: z.coerce.number().min(1, 'Capacity is required'),
@@ -169,7 +169,7 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit }: BusFormPro
         ...values,
         lastOilChange: format(values.lastOilChange, 'yyyy-MM-dd'),
         insuranceExpiry: format(values.insuranceExpiry, 'yyyy-MM-dd'),
-        inspectionCertificateExpiry: format(values.inspectionCertificateExpiry, 'yyyy-MM-dd'),
+        inspectionCertificateExpiry: format(values.insuranceExpiry, 'yyyy-MM-dd'),
         students: undefined, 
         driverPassword: undefined,
       };
@@ -184,8 +184,8 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit }: BusFormPro
         completed: false,
       }));
 
-      // Create/Update driver account
-      if (values.driverEmail && values.driverPassword) {
+      // Create/Update driver account - only if password is provided
+      if (values.driverEmail && values.driverPassword && !busToEdit) {
          await addDoc(collection(db, 'drivers'), {
             email: values.driverEmail,
             password: values.driverPassword, // This is insecure! For demo purposes only.
@@ -262,10 +262,10 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit }: BusFormPro
                 <FormItem><FormLabel>Driver Name</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
               )} />
                <FormField control={form.control} name="driverEmail" render={({ field }) => (
-                <FormItem><FormLabel>Driver's Email</FormLabel><FormControl><Input type="email" {...field} placeholder="driver@example.com"/></FormControl><FormMessage /></FormItem>
+                <FormItem><FormLabel>Driver's Email</FormLabel><FormControl><Input type="email" {...field} placeholder="driver@example.com" disabled={!!busToEdit} /></FormControl><FormMessage /></FormItem>
               )} />
               <FormField control={form.control} name="driverPassword" render={({ field }) => (
-                <FormItem><FormLabel>Driver's Password</FormLabel><FormControl><Input type="password" {...field} placeholder="Create password for driver"/></FormControl><FormMessage /></FormItem>
+                <FormItem><FormLabel>Driver's Password</FormLabel><FormControl><Input type="password" {...field} placeholder={busToEdit ? "Password cannot be changed" : "Create password for driver"} disabled={!!busToEdit} /></FormControl><FormMessage /></FormItem>
               )} />
               <FormField control={form.control} name="driverPhoneNumber" render={({ field }) => (
                 <FormItem><FormLabel>Driver's Phone</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
@@ -411,3 +411,5 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit }: BusFormPro
     </Dialog>
   );
 }
+
+    
