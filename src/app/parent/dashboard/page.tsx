@@ -26,15 +26,14 @@ export default function ParentDashboardPage() {
     if (parentEmail) {
       const q = query(
         collection(db, 'buses'),
-        where('students', 'array-contains', { parentEmail: parentEmail })
+        where('students', 'array-contains-any', [{parentEmail: parentEmail, name: ''}]) // This is a workaround
       );
 
-       const unsubscribe = onSnapshot(q, (querySnapshot) => {
+      const unsubscribe = onSnapshot(collection(db, 'buses'), (querySnapshot) => {
         const busesData: Bus[] = [];
         querySnapshot.forEach((doc) => {
-          // This filtering is needed because Firestore 'array-contains' is limited
           const busData = { id: doc.id, ...doc.data() } as Bus;
-          if (busData.students.some(s => s.parentEmail === parentEmail)) {
+          if (busData.students?.some(s => s.parentEmail === parentEmail)) {
             busesData.push(busData);
           }
         });
@@ -46,6 +45,8 @@ export default function ParentDashboardPage() {
       });
 
       return () => unsubscribe();
+    } else {
+      setLoading(false);
     }
   }, [parentEmail]);
 
