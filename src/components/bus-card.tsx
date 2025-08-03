@@ -11,16 +11,22 @@ import { BusFront, Calendar, MoreVertical, Thermometer, User, Users, Phone, MapP
 import { Badge } from './ui/badge';
 import { format } from 'date-fns';
 
+type ViewMode = 'school' | 'parent' | 'driver';
+
 interface BusCardProps {
   bus: Bus;
   onEdit?: (bus: Bus) => void;
   onDelete?: (busId: string) => void;
   onTaskToggle?: (busId: string, taskId: string, completed: boolean) => void;
-  isParentView?: boolean;
+  viewMode?: ViewMode;
 }
 
-export function BusCard({ bus, onEdit, onDelete, onTaskToggle, isParentView = false }: BusCardProps) {
+export function BusCard({ bus, onEdit, onDelete, onTaskToggle, viewMode = 'school' }: BusCardProps) {
   const upcomingTasks = bus.maintenanceSchedule.filter(task => !task.completed).length;
+
+  const canEdit = viewMode === 'school' || viewMode === 'driver';
+  const canDelete = viewMode === 'school';
+  const isParentView = viewMode === 'parent';
 
   return (
     <Card className="flex flex-col overflow-hidden transition-all hover:shadow-lg">
@@ -36,7 +42,7 @@ export function BusCard({ bus, onEdit, onDelete, onTaskToggle, isParentView = fa
             <CardDescription>{bus.driverPhoneNumber}</CardDescription>
           </div>
         </div>
-        {!isParentView && onEdit && onDelete && (
+        {(canEdit || canDelete) && (
             <DropdownMenu>
             <DropdownMenuTrigger asChild>
                 <Button variant="ghost" size="icon" className="h-8 w-8 flex-shrink-0">
@@ -45,10 +51,12 @@ export function BusCard({ bus, onEdit, onDelete, onTaskToggle, isParentView = fa
                 </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-                <DropdownMenuItem onClick={() => onEdit(bus)}>Edit</DropdownMenuItem>
-                <DropdownMenuItem onClick={() => onDelete(bus.id)} className="text-destructive">
-                Delete
-                </DropdownMenuItem>
+                {canEdit && onEdit && <DropdownMenuItem onClick={() => onEdit(bus)}>Edit</DropdownMenuItem>}
+                {canDelete && onDelete && (
+                    <DropdownMenuItem onClick={() => onDelete(bus.id)} className="text-destructive">
+                    Delete
+                    </DropdownMenuItem>
+                )}
             </DropdownMenuContent>
             </DropdownMenu>
         )}
@@ -87,6 +95,7 @@ export function BusCard({ bus, onEdit, onDelete, onTaskToggle, isParentView = fa
                <MaintenanceList
                 tasks={bus.maintenanceSchedule}
                 onTaskToggle={onTaskToggle ? (taskId, completed) => onTaskToggle(bus.id, taskId, completed) : undefined}
+                isReadOnly={!canEdit}
               />
             </AccordionContent>
           </AccordionItem>

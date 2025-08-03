@@ -83,7 +83,7 @@ export default function ParentDashboardPage() {
                     <BusCard
                       key={bus.id}
                       bus={bus}
-                      isParentView={true} // special prop to limit parent actions
+                      viewMode="parent"
                     />
                   ))}
                 </div>

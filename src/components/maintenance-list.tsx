@@ -10,9 +10,10 @@ import { format, isPast } from 'date-fns';
 interface MaintenanceListProps {
   tasks: MaintenanceTask[];
   onTaskToggle?: (taskId: string, completed: boolean) => void;
+  isReadOnly?: boolean;
 }
 
-export function MaintenanceList({ tasks, onTaskToggle }: MaintenanceListProps) {
+export function MaintenanceList({ tasks, onTaskToggle, isReadOnly = false }: MaintenanceListProps) {
   const sortedTasks = [...tasks].sort((a, b) => new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime());
 
   if (sortedTasks.length === 0) {
@@ -38,7 +39,7 @@ export function MaintenanceList({ tasks, onTaskToggle }: MaintenanceListProps) {
                 checked={task.completed}
                 onCheckedChange={(checked) => onTaskToggle?.(task.id, !!checked)}
                 aria-label={`Mark task ${task.task} as complete`}
-                disabled={!onTaskToggle}
+                disabled={!onTaskToggle || isReadOnly}
               />
               <div>
                 <label
@@ -46,7 +47,7 @@ export function MaintenanceList({ tasks, onTaskToggle }: MaintenanceListProps) {
                   className={cn(
                     'font-medium',
                     task.completed && 'line-through',
-                    !onTaskToggle && 'cursor-default'
+                    (!onTaskToggle || isReadOnly) && 'cursor-default'
                   )}
                 >
                   {task.task}

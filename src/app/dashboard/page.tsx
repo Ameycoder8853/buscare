@@ -127,6 +127,7 @@ export default function DashboardPage() {
                       onEdit={handleEditBus}
                       onDelete={handleDeleteBus}
                       onTaskToggle={handleTaskToggle}
+                      viewMode="school"
                     />
                   ))}
                 </div>
@@ -147,6 +148,7 @@ export default function DashboardPage() {
                       onEdit={handleEditBus}
                       onDelete={handleDeleteBus}
                       onTaskToggle={handleTaskToggle}
+                      viewMode="school"
                     />
                   ))}
                 </div>

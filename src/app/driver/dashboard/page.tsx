@@ -2,7 +2,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { collection, query, where, onSnapshot } from 'firebase/firestore';
+import { collection, query, where, onSnapshot, doc, updateDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase/config';
 import type { Bus } from '@/types';
 import { Loader2 } from 'lucide-react';
@@ -10,12 +10,14 @@ import Logo from '@/components/logo';
 import { Button } from '@/components/ui/button';
 import { BusCard } from '@/components/bus-card';
 import { useRouter } from 'next/navigation';
+import { BusForm } from '@/components/bus-form';
 
 export default function DriverDashboardPage() {
   const [bus, setBus] = useState<Bus | null>(null);
   const [loading, setLoading] = useState(true);
   const [driverEmail, setDriverEmail] = useState<string | null>(null);
   const router = useRouter();
+  const [isFormOpen, setIsFormOpen] = useState(false);
 
   useEffect(() => {
     const email = localStorage.getItem('driverEmail');
@@ -53,6 +55,28 @@ export default function DriverDashboardPage() {
     router.push('/');
   };
 
+  const handleEditBus = () => {
+    setIsFormOpen(true);
+  };
+
+  const handleBusSave = async (busData: Omit<Bus, 'id' | 'schoolId'>, busId?: string) => {
+    if (busId) {
+      const busRef = doc(db, 'buses', busId);
+      await updateDoc(busRef, busData);
+    }
+  };
+
+  const handleTaskToggle = async (busId: string, taskId: string, completed: boolean) => {
+    const busRef = doc(db, 'buses', busId);
+    if (bus) {
+      const updatedSchedule = bus.maintenanceSchedule.map(task =>
+        task.id === taskId ? { ...task, completed } : task
+      );
+      await updateDoc(busRef, { maintenanceSchedule: updatedSchedule });
+    }
+  };
+
+
   return (
     <div className="flex min-h-screen w-full flex-col bg-muted/40">
         <header className="sticky top-0 z-30 flex h-16 items-center gap-4 border-b bg-background px-4 md:px-6">
@@ -66,7 +90,7 @@ export default function DriverDashboardPage() {
         <div className="flex items-center justify-between mb-6">
           <div>
             <h1 className="font-headline text-2xl font-bold md:text-3xl">Driver Dashboard</h1>
-            <p className="text-muted-foreground">View details for your assigned bus.</p>
+            <p className="text-muted-foreground">View and manage details for your assigned bus.</p>
           </div>
         </div>
 
@@ -80,7 +104,9 @@ export default function DriverDashboardPage() {
                     <BusCard
                       key={bus.id}
                       bus={bus}
-                      isParentView={true} // Using isParentView to restrict actions for driver as well
+                      onEdit={handleEditBus}
+                      onTaskToggle={handleTaskToggle}
+                      viewMode="driver"
                     />
                 </div>
               ) : (
@@ -91,6 +117,14 @@ export default function DriverDashboardPage() {
               )
         )}
       </main>
+      {bus && (
+        <BusForm
+            open={isFormOpen}
+            onOpenChange={setIsFormOpen}
+            onBusSave={handleBusSave}
+            busToEdit={bus}
+        />
+      )}
     </div>
   );
 }
