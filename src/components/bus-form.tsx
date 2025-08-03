@@ -66,7 +66,17 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit }: BusFormPro
   const [busStopInput, setBusStopInput] = useState('');
 
   const form = useForm<BusFormValues>({
-    resolver: zodResolver(formSchema),
+    resolver: zodResolver(
+      formSchema.superRefine((data, ctx) => {
+        if (!busToEdit && (!data.driverPassword || data.driverPassword.length < 6)) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ['driverPassword'],
+            message: 'Driver password is required and must be at least 6 characters.',
+          });
+        }
+      })
+    ),
     defaultValues: {
       busNumber: '',
       driver: '',
@@ -184,7 +194,7 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit }: BusFormPro
         completed: false,
       }));
 
-      // Create/Update driver account - only if password is provided
+      // Create/Update driver account - only if password is provided and it's a new bus
       if (values.driverEmail && values.driverPassword && !busToEdit) {
          await addDoc(collection(db, 'drivers'), {
             email: values.driverEmail,
@@ -262,10 +272,10 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit }: BusFormPro
                 <FormItem><FormLabel>Driver Name</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
               )} />
                <FormField control={form.control} name="driverEmail" render={({ field }) => (
-                <FormItem><FormLabel>Driver's Email</FormLabel><FormControl><Input type="email" {...field} placeholder="driver@example.com" disabled={!!busToEdit} /></FormControl><FormMessage /></FormItem>
+                <FormItem><FormLabel>Driver's Email</FormLabel><FormControl><Input type="email" {...field} placeholder="driver@example.com" /></FormControl><FormMessage /></FormItem>
               )} />
               <FormField control={form.control} name="driverPassword" render={({ field }) => (
-                <FormItem><FormLabel>Driver's Password</FormLabel><FormControl><Input type="password" {...field} placeholder={busToEdit ? "Password cannot be changed" : "Create password for driver"} disabled={!!busToEdit} /></FormControl><FormMessage /></FormItem>
+                <FormItem><FormLabel>Driver's Password</FormLabel><FormControl><Input type="password" {...field} placeholder={busToEdit ? "Leave blank to keep same password" : "Create password for driver"} /></FormControl><FormMessage /></FormItem>
               )} />
               <FormField control={form.control} name="driverPhoneNumber" render={({ field }) => (
                 <FormItem><FormLabel>Driver's Phone</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
@@ -411,5 +421,3 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit }: BusFormPro
     </Dialog>
   );
 }
-
-    
