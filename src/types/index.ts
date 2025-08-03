@@ -21,6 +21,7 @@ export interface Bus {
   schoolId?: string; // Foreign key to the school
   busNumber: string;
   driver: string;
+  driverEmail: string;
   driverPhoneNumber: string;
   driverLicenseExpiry: string; // YYYY-MM-DD
   capacity: number;

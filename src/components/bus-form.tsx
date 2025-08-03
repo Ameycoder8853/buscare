@@ -31,6 +31,8 @@ const studentSchema = z.object({
 const formSchema = z.object({
   busNumber: z.string().min(1, 'Bus number is required'),
   driver: z.string().min(1, 'Driver name is required'),
+  driverEmail: z.string().email("Driver's email is required."),
+  driverPassword: z.string().min(6, 'Driver password must be at least 6 characters.'),
   driverPhoneNumber: z.string().min(1, "Driver's phone number is required"),
   driverLicenseExpiry: z.date({ required_error: "Driver's license expiry date is required." }),
   capacity: z.coerce.number().min(1, 'Capacity is required'),
@@ -68,6 +70,8 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit }: BusFormPro
     defaultValues: {
       busNumber: '',
       driver: '',
+      driverEmail: '',
+      driverPassword: '',
       driverPhoneNumber: '',
       capacity: 40,
       model: '',
@@ -90,11 +94,15 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit }: BusFormPro
         driverLicenseExpiry: parseISO(busToEdit.driverLicenseExpiry),
         students: busToEdit.students || [],
         busStops: busToEdit.busStops || [],
+        driverEmail: busToEdit.driverEmail || '',
+        driverPassword: '', // Don't pre-fill password
       });
     } else {
       form.reset({
         busNumber: '',
         driver: '',
+        driverEmail: '',
+        driverPassword: '',
         driverPhoneNumber: '',
         capacity: 40,
         model: '',
@@ -163,6 +171,7 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit }: BusFormPro
         insuranceExpiry: format(values.insuranceExpiry, 'yyyy-MM-dd'),
         inspectionCertificateExpiry: format(values.inspectionCertificateExpiry, 'yyyy-MM-dd'),
         students: undefined, 
+        driverPassword: undefined,
       };
 
       const result = await generateMaintenanceSchedule(aiInput as any);
@@ -174,6 +183,16 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit }: BusFormPro
         priority: task.priority,
         completed: false,
       }));
+
+      // Create/Update driver account
+      if (values.driverEmail && values.driverPassword) {
+         await addDoc(collection(db, 'drivers'), {
+            email: values.driverEmail,
+            password: values.driverPassword, // This is insecure! For demo purposes only.
+            driverName: values.driver,
+          });
+      }
+
 
       // Create parent accounts
       if (values.students) {
@@ -189,8 +208,10 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit }: BusFormPro
         }
       }
 
+      const { driverPassword, ...finalBusDataValues } = values;
+
       const finalBusData = {
-        ...values,
+        ...finalBusDataValues,
         lastOilChange: format(values.lastOilChange, 'yyyy-MM-dd'),
         insuranceExpiry: format(values.insuranceExpiry, 'yyyy-MM-dd'),
         inspectionCertificateExpiry: format(values.inspectionCertificateExpiry, 'yyyy-MM-dd'),
@@ -238,7 +259,13 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit }: BusFormPro
                 <FormItem><FormLabel>Model</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
               )} />
               <FormField control={form.control} name="driver" render={({ field }) => (
-                <FormItem><FormLabel>Driver</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                <FormItem><FormLabel>Driver Name</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+              )} />
+               <FormField control={form.control} name="driverEmail" render={({ field }) => (
+                <FormItem><FormLabel>Driver's Email</FormLabel><FormControl><Input type="email" {...field} placeholder="driver@example.com"/></FormControl><FormMessage /></FormItem>
+              )} />
+              <FormField control={form.control} name="driverPassword" render={({ field }) => (
+                <FormItem><FormLabel>Driver's Password</FormLabel><FormControl><Input type="password" {...field} placeholder="Create password for driver"/></FormControl><FormMessage /></FormItem>
               )} />
               <FormField control={form.control} name="driverPhoneNumber" render={({ field }) => (
                 <FormItem><FormLabel>Driver's Phone</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>

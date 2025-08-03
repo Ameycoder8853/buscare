@@ -57,6 +57,35 @@ export default function LoginPage() {
     }
   };
 
+  const handleDriverLogin = async () => {
+    setIsLoggingIn(true);
+    try {
+      const q = query(collection(db, 'drivers'), where('email', '==', email), where('password', '==', password));
+      const querySnapshot = await getDocs(q);
+      if (querySnapshot.empty) {
+        toast({
+          variant: 'destructive',
+          title: 'Error signing in',
+          description: 'Invalid email or password for driver.',
+        });
+      } else {
+        const driverDoc = querySnapshot.docs[0];
+        localStorage.setItem('driverEmail', driverDoc.data().email);
+        router.push('/driver/dashboard');
+      }
+    } catch (e) {
+      console.error(e);
+      toast({
+        variant: 'destructive',
+        title: 'Login Error',
+        description: 'An unexpected error occurred.',
+      });
+    } finally {
+      setIsLoggingIn(false);
+    }
+  };
+
+
   const handleSchoolLogin = async () => {
     setIsLoggingIn(true);
     try {
@@ -78,6 +107,8 @@ export default function LoginPage() {
       await handleSchoolLogin();
     } else if (role === 'parent') {
       await handleParentLogin();
+    } else if (role === 'driver') {
+      await handleDriverLogin();
     } else {
        toast({
         variant: 'destructive',
@@ -115,7 +146,7 @@ export default function LoginPage() {
               <div className="space-y-4">
                  <div className="space-y-2">
                     <Label>Sign in as</Label>
-                    <RadioGroup defaultValue="school" onValueChange={(value) => setRole(value as Role)} className="grid grid-cols-2 gap-4">
+                    <RadioGroup defaultValue="school" onValueChange={(value) => setRole(value as Role)} className="grid grid-cols-3 gap-4">
                       <div>
                         <RadioGroupItem value="school" id="school" className="peer sr-only" />
                         <Label htmlFor="school" className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary">
@@ -126,6 +157,12 @@ export default function LoginPage() {
                         <RadioGroupItem value="parent" id="parent" className="peer sr-only" />
                         <Label htmlFor="parent" className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary">
                           Parent
+                        </Label>
+                      </div>
+                       <div>
+                        <RadioGroupItem value="driver" id="driver" className="peer sr-only" />
+                        <Label htmlFor="driver" className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary">
+                          Driver
                         </Label>
                       </div>
                     </RadioGroup>
