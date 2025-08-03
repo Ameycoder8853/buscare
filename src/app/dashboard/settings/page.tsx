@@ -17,6 +17,7 @@ import { useToast } from '@/hooks/use-toast';
 import type { Manager } from '@/types';
 import { useRouter } from 'next/navigation';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { cn } from '@/lib/utils';
 
 const managerFormSchema = z.object({
   name: z.string().min(1, 'Manager name is required.'),
@@ -81,7 +82,7 @@ export default function SettingsPage() {
         }
         fetchSchoolProfile();
     }
-    if (user) {
+    if (user && !isManager) { // Only school admin should fetch managers
       setLoadingManagers(true);
       const q = query(collection(db, 'managers'), where('schoolId', '==', user.uid));
       const unsubscribe = onSnapshot(q, (querySnapshot) => {
@@ -93,8 +94,10 @@ export default function SettingsPage() {
         setLoadingManagers(false);
       });
       return () => unsubscribe();
+    } else {
+        setLoadingManagers(false);
     }
-  }, [user, profileForm]);
+  }, [user, profileForm, isManager]);
 
   const onManagerSubmit = async (values: ManagerFormValues) => {
     if (!user) return;
@@ -122,7 +125,7 @@ export default function SettingsPage() {
   };
 
   const onProfileSubmit = async (values: ProfileFormValues) => {
-    const schoolId = localStorage.getItem('schoolId');
+    const schoolId = user?.uid || localStorage.getItem('schoolId');
     if (!schoolId) return;
     setIsSaving(true);
     try {
@@ -155,20 +158,20 @@ export default function SettingsPage() {
   const isLoading = loadingAuth || loadingManagers;
 
   return (
-    <div className="p-4 sm:px-6 sm:py-0 md:gap-8 md:p-6">
-      <div className="mb-6 max-w-4xl mx-auto">
-        <div className="flex items-center gap-4 mb-4">
-             <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => router.back()}>
-                <ArrowLeft className="h-4 w-4" />
-                <span className="sr-only">Back</span>
-            </Button>
-            <div>
-                <h1 className="font-headline text-2xl font-bold md:text-3xl">Settings</h1>
-                <p className="text-muted-foreground">Manage your school's settings and team members.</p>
+    <div className="flex min-h-screen w-full flex-col bg-muted/40">
+       <header className="sticky top-0 z-30 flex h-16 items-center gap-4 border-b bg-background px-4 md:px-6 justify-between">
+           <div className="flex items-center gap-4">
+                <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => router.back()}>
+                    <ArrowLeft className="h-4 w-4" />
+                    <span className="sr-only">Back</span>
+                </Button>
+                <div>
+                    <h1 className="font-headline text-2xl font-bold md:text-3xl">Settings</h1>
+                    <p className="text-muted-foreground">Manage your school's settings and team members.</p>
+                </div>
             </div>
-        </div>
-      </div>
-
+      </header>
+       <main className="flex-1 p-4 sm:px-6 sm:py-0 md:gap-8 md:p-6">
        <Tabs defaultValue="profile" className="max-w-4xl mx-auto">
         <TabsList className={cn("grid w-full", isManager ? "grid-cols-1" : "grid-cols-2")}>
             <TabsTrigger value="profile">Profile</TabsTrigger>
@@ -264,6 +267,7 @@ export default function SettingsPage() {
             </TabsContent>
         )}
       </Tabs>
+       </main>
     </div>
   );
 }
