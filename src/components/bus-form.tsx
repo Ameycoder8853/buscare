@@ -32,7 +32,7 @@ const formSchema = z.object({
   busNumber: z.string().min(1, 'Bus number is required'),
   driver: z.string().min(1, 'Driver name is required'),
   driverEmail: z.string().email("Driver's email is required."),
-  driverPassword: z.string().min(6, 'Driver password must be at least 6 characters.').optional().or(z.literal('')),
+  driverPassword: z.string().optional(),
   driverPhoneNumber: z.string().min(1, "Driver's phone number is required"),
   driverLicenseExpiry: z.date({ required_error: "Driver's license expiry date is required." }),
   capacity: z.coerce.number().min(1, 'Capacity is required'),
