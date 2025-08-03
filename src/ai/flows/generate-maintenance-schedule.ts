@@ -78,10 +78,22 @@ const generateMaintenanceScheduleFlow = ai.defineFlow(
     outputSchema: GenerateMaintenanceScheduleOutputSchema,
   },
   async input => {
-    const {output} = await generateMaintenanceSchedulePrompt({
-      ...input,
-      currentDate: format(new Date(), 'yyyy-MM-dd'),
-    });
-    return output!;
+    let retries = 3;
+    let lastError: any;
+    while (retries > 0) {
+      try {
+        const {output} = await generateMaintenanceSchedulePrompt({
+          ...input,
+          currentDate: format(new Date(), 'yyyy-MM-dd'),
+        });
+        return output!;
+      } catch (e) {
+        lastError = e;
+        console.log(`Retrying... attempts left: ${retries - 1}`);
+        retries--;
+        await new Promise(resolve => setTimeout(resolve, 1000)); // wait 1s before retrying
+      }
+    }
+    throw lastError;
   }
 );
