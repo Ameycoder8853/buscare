@@ -4,7 +4,7 @@
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import Logo from '@/components/logo';
-import { ArrowRight, Bus, Map, ShieldCheck, Users } from 'lucide-react';
+import { ArrowRight, Bus, ShieldCheck, Users } from 'lucide-react';
 import Image from 'next/image';
 import { ThemeToggle } from '@/components/theme-toggle';
 
@@ -56,7 +56,7 @@ export default function LandingPage() {
               height={400}
               alt="BusCare Dashboard Screenshot"
               className="rounded-lg shadow-2xl"
-              data-ai-hint="bus dashboard screenshot"
+              data-ai-hint="bus dashboard user interface"
             />
           </div>
         </section>
@@ -71,7 +71,7 @@ export default function LandingPage() {
                 </p>
             </div>
             <div className="mx-auto grid max-w-5xl items-start gap-8 py-12 sm:grid-cols-2 md:grid-cols-3">
-              <div className="grid gap-2 rounded-lg border bg-card p-6 text-card-foreground shadow-sm">
+              <div className="grid gap-2 rounded-lg border bg-card p-6 text-card-foreground shadow-sm transition-all hover:scale-105">
                 <div className="flex items-center gap-2">
                     <Bus className="h-8 w-8 text-primary" />
                     <h3 className="text-lg font-bold">Fleet Management</h3>
@@ -80,22 +80,22 @@ export default function LandingPage() {
                   Easily add, edit, and track every bus in your fleet. View key details like mileage, driver info, and capacity at a glance.
                 </p>
               </div>
-              <div className="grid gap-2 rounded-lg border bg-card p-6 text-card-foreground shadow-sm">
+              <div className="grid gap-2 rounded-lg border bg-card p-6 text-card-foreground shadow-sm transition-all hover:scale-105">
                 <div className="flex items-center gap-2">
                     <ShieldCheck className="h-8 w-8 text-primary" />
-                    <h3 className="text-lg font-bold">Maintenance Scheduling</h3>
+                    <h3 className="text-lg font-bold">AI Maintenance</h3>
                 </div>
                 <p className="text-sm text-muted-foreground">
                   AI-powered scheduling predicts and assigns maintenance tasks, ensuring your fleet is always safe and compliant.
                 </p>
               </div>
-              <div className="grid gap-2 rounded-lg border bg-card p-6 text-card-foreground shadow-sm">
+              <div className="grid gap-2 rounded-lg border bg-card p-6 text-card-foreground shadow-sm transition-all hover:scale-105">
                 <div className="flex items-center gap-2">
                     <Users className="h-8 w-8 text-primary" />
                     <h3 className="text-lg font-bold">Role-Based Access</h3>
                 </div>
                 <p className="text-sm text-muted-foreground">
-                  Dedicated dashboards for School Admins, Managers, Drivers, and Parents, providing the right information to the right people.
+                  Dedicated dashboards for Admins, Managers, and Drivers, providing the right information to the right people.
                 </p>
               </div>
             </div>
