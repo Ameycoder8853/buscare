@@ -13,6 +13,7 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }) {
   const [user, loading] = useAuthState(auth);
+  const router = useRouter();
   const [isVerified, setIsVerified] = useState(false);
 
   useEffect(() => {
