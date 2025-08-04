@@ -6,6 +6,7 @@ import { auth } from '@/lib/firebase/config';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { Loader2 } from 'lucide-react';
+import { ChatBot } from '@/components/chat-bot';
 
 export default function DashboardLayout({
   children,
@@ -37,5 +38,10 @@ export default function DashboardLayout({
     );
   }
 
-  return <>{children}</>;
+  return (
+    <>
+        {children}
+        <ChatBot />
+    </>
+  );
 }
