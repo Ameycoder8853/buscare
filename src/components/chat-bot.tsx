@@ -9,7 +9,7 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter }
 import Textarea from 'react-textarea-autosize';
 import { chat, ChatInput } from '@/ai/flows/chat';
 import { cn } from '@/lib/utils';
-import Logo from './logo';
+import { motion, AnimatePresence } from 'framer-motion';
 
 interface Message {
   role: 'user' | 'model';
@@ -57,99 +57,135 @@ export function ChatBot() {
     if (scrollAreaRef.current) {
       scrollAreaRef.current.scrollTop = scrollAreaRef.current.scrollHeight;
     }
-  }, [messages]);
+  }, [messages, isLoading]);
 
 
   return (
     <Popover open={isOpen} onOpenChange={setIsOpen}>
       <PopoverTrigger asChild>
         <Button
-          variant="primary"
           size="icon"
           className="fixed bottom-6 right-6 h-16 w-16 rounded-full shadow-lg bg-primary text-primary-foreground hover:bg-primary/90"
         >
-          <MessageSquare className="h-8 w-8" />
+          <AnimatePresence>
+            {isOpen ? (
+                 <motion.div
+                    initial={{ scale: 0, rotate: -90 }}
+                    animate={{ scale: 1, rotate: 0 }}
+                    exit={{ scale: 0, rotate: 90 }}
+                    transition={{ duration: 0.2 }}
+                >
+                    <X className="h-8 w-8" />
+                </motion.div>
+            ) : (
+                 <motion.div
+                    initial={{ scale: 0, rotate: 90 }}
+                    animate={{ scale: 1, rotate: 0 }}
+                    exit={{ scale: 0, rotate: -90 }}
+                    transition={{ duration: 0.2 }}
+                 >
+                    <MessageSquare className="h-8 w-8" />
+                </motion.div>
+            )}
+           </AnimatePresence>
         </Button>
       </PopoverTrigger>
-      <PopoverContent
-        side="top"
-        align="end"
-        className="w-[90vw] max-w-[400px] p-0 border-0"
-        sideOffset={16}
-      >
-        <Card className="flex flex-col h-[70vh]">
-          <CardHeader className="flex flex-row items-center justify-between">
-            <div className="flex items-center gap-2">
-                <div className="bg-primary/20 p-2 rounded-full">
-                    <Bot className="h-6 w-6 text-primary" />
-                </div>
-                <div>
-                    <CardTitle className="font-headline">BusCare Assistant</CardTitle>
-                    <CardDescription>Your AI fleet helper</CardDescription>
-                </div>
-            </div>
-             <Button variant="ghost" size="icon" onClick={() => setIsOpen(false)}>
-              <X className="h-4 w-4" />
-            </Button>
-          </CardHeader>
-          <CardContent ref={scrollAreaRef} className="flex-1 overflow-y-auto p-4 space-y-4">
-            {messages.map((message, index) => (
-                <div key={index} className={cn("flex items-start gap-3", message.role === 'user' ? 'justify-end' : '')}>
-                     {message.role === 'model' && (
-                        <div className="bg-primary/10 p-2 rounded-full flex-shrink-0">
-                            <Bot className="h-5 w-5 text-primary" />
+       <AnimatePresence>
+       {isOpen && (
+         <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 20 }}
+            transition={{ duration: 0.3, ease: 'easeInOut' }}
+         >
+            <PopoverContent
+                side="top"
+                align="end"
+                className="w-[90vw] max-w-[400px] p-0 border-0"
+                sideOffset={16}
+            >
+                <Card className="flex flex-col h-[70vh]">
+                <CardHeader className="flex flex-row items-center justify-between">
+                    <div className="flex items-center gap-2">
+                        <div className="bg-primary/20 p-2 rounded-full">
+                            <Bot className="h-6 w-6 text-primary" />
                         </div>
+                        <div>
+                            <CardTitle className="font-headline">BusCare Assistant</CardTitle>
+                            <CardDescription>Your AI fleet helper</CardDescription>
+                        </div>
+                    </div>
+                    <Button variant="ghost" size="icon" onClick={() => setIsOpen(false)}>
+                    <X className="h-4 w-4" />
+                    </Button>
+                </CardHeader>
+                <CardContent ref={scrollAreaRef} className="flex-1 overflow-y-auto p-4 space-y-4">
+                    <AnimatePresence>
+                    {messages.map((message, index) => (
+                        <motion.div
+                            key={index}
+                            initial={{ opacity: 0, y: 10 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: -10 }}
+                            transition={{ duration: 0.3 }}
+                            className={cn("flex items-start gap-3", message.role === 'user' ? 'justify-end' : '')}
+                        >
+                            {message.role === 'model' && (
+                                <div className="bg-primary/10 p-2 rounded-full flex-shrink-0">
+                                    <Bot className="h-5 w-5 text-primary" />
+                                </div>
+                            )}
+                            <div className={cn(
+                                "p-3 rounded-lg max-w-[80%] whitespace-pre-wrap",
+                                message.role === 'user' ? 'bg-primary text-primary-foreground rounded-br-none' : 'bg-muted rounded-bl-none'
+                            )}>
+                                <p className="text-sm">{message.content}</p>
+                            </div>
+                        </motion.div>
+                    ))}
+                    </AnimatePresence>
+                    {isLoading && (
+                        <motion.div
+                            initial={{ opacity: 0, y: 10 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            className="flex items-start gap-3"
+                        >
+                            <div className="bg-primary/10 p-2 rounded-full flex-shrink-0">
+                                <Bot className="h-5 w-5 text-primary" />
+                            </div>
+                            <div className="p-3 rounded-lg bg-muted rounded-bl-none">
+                                <Loader2 className="h-5 w-5 animate-spin text-primary" />
+                            </div>
+                        </motion.div>
                     )}
-                    <div className={cn(
-                        "p-3 rounded-lg max-w-[80%]",
-                        message.role === 'user' ? 'bg-primary text-primary-foreground' : 'bg-muted'
-                    )}>
-                        <p className="text-sm whitespace-pre-wrap">{message.content}</p>
+                </CardContent>
+                <CardFooter className="border-t p-4">
+                    <div className="flex w-full items-center gap-2">
+                    <Textarea
+                        value={input}
+                        onChange={(e) => setInput(e.target.value)}
+                        onKeyDown={(e) => {
+                        if (e.key === 'Enter' && !e.shiftKey) {
+                            e.preventDefault();
+                            handleSend();
+                        }
+                        }}
+                        placeholder="Ask about your fleet..."
+                        className="flex-1 resize-none"
+                        minRows={1}
+                        maxRows={4}
+                    />
+                    <Button onClick={handleSend} disabled={isLoading || !input.trim()} size="icon" className="flex-shrink-0">
+                        <Send className="h-4 w-4" />
+                        <span className="sr-only">Send</span>
+                    </Button>
                     </div>
-                </div>
-            ))}
-             {isLoading && (
-                 <div className="flex items-start gap-3">
-                    <div className="bg-primary/10 p-2 rounded-full flex-shrink-0">
-                        <Bot className="h-5 w-5 text-primary" />
-                    </div>
-                    <div className="p-3 rounded-lg bg-muted">
-                        <Loader2 className="h-5 w-5 animate-spin text-primary" />
-                    </div>
-                 </div>
-            )}
-          </CardContent>
-          <CardFooter className="border-t p-4">
-            <div className="flex w-full items-center gap-2">
-              <Textarea
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' && !e.shiftKey) {
-                    e.preventDefault();
-                    handleSend();
-                  }
-                }}
-                placeholder="Ask about your fleet..."
-                className="flex-1 resize-none"
-                minRows={1}
-                maxRows={4}
-              />
-              <Button onClick={handleSend} disabled={isLoading || !input.trim()}>
-                <Send className="h-4 w-4" />
-                <span className="sr-only">Send</span>
-              </Button>
-            </div>
-          </CardFooter>
-        </Card>
-      </PopoverContent>
+                </CardFooter>
+                </Card>
+            </PopoverContent>
+         </motion.div>
+       )}
+      </AnimatePresence>
     </Popover>
   );
-}
-
-// Add a variant to Button
-declare module '@/components/ui/button' {
-    interface ButtonProps {
-        variant?: 'default' | 'destructive' | 'outline' | 'secondary' | 'ghost' | 'link' | 'primary';
-    }
 }
