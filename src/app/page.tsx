@@ -10,41 +10,41 @@ import { ThemeToggle } from '@/components/theme-toggle';
 
 export default function LandingPage() {
   return (
-    <div className="flex min-h-screen flex-col bg-background">
+    <div className="flex min-h-dvh flex-col bg-background">
       <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-        <div className="container flex h-16 max-w-7xl items-center justify-between">
+        <div className="container flex h-16 max-w-7xl items-center justify-between px-4 md:px-6">
           <Logo />
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2 sm:gap-4">
             <ThemeToggle />
-            <Button asChild variant="ghost">
+            <Button asChild variant="ghost" className="hidden sm:inline-flex">
               <Link href="/signin">Sign In</Link>
             </Button>
             <Button asChild>
               <Link href="/signup">
-                Sign Up <ArrowRight className="ml-2 h-4 w-4" />
+                Sign Up <ArrowRight className="ml-2 h-4 w-4 hidden sm:inline" />
               </Link>
             </Button>
           </div>
         </div>
       </header>
       <main className="flex-1">
-        <section className="container grid max-w-7xl grid-cols-1 items-center gap-12 py-12 md:grid-cols-2 md:py-24">
-          <div className="space-y-6">
+        <section className="container grid max-w-7xl grid-cols-1 items-center gap-8 px-4 py-12 md:grid-cols-2 md:gap-12 md:px-6 md:py-24">
+          <div className="space-y-6 text-center md:text-left">
             <h1 className="font-headline text-4xl font-bold tracking-tighter sm:text-5xl md:text-6xl">
               The Smart Way to Manage Your School Bus Fleet
             </h1>
-            <p className="max-w-[600px] text-muted-foreground md:text-xl">
+            <p className="max-w-[600px] text-muted-foreground md:text-xl/relaxed">
               BusCare provides a comprehensive, easy-to-use platform for schools to manage buses, track maintenance, and ensure student safety.
             </p>
-            <div className="flex flex-col gap-4 sm:flex-row">
+            <div className="flex flex-col gap-4 sm:flex-row sm:justify-center md:justify-start">
               <Button asChild size="lg">
                 <Link href="/signup">
                   Get Started for Free
                 </Link>
               </Button>
-              <Button asChild variant="outline" size="lg">
+              <Button asChild variant="outline" size="lg" className="sm:hidden">
                  <Link href="/signin">
-                  Login to Dashboard
+                  Sign In
                 </Link>
               </Button>
             </div>
@@ -71,28 +71,28 @@ export default function LandingPage() {
                 </p>
             </div>
             <div className="mx-auto grid max-w-5xl items-start gap-8 py-12 sm:grid-cols-2 md:grid-cols-3">
-              <div className="grid gap-2 rounded-lg border bg-card p-6 text-card-foreground shadow-sm transition-all hover:scale-105">
-                <div className="flex items-center gap-2">
+              <div className="grid gap-2 rounded-lg border bg-card p-6 text-card-foreground shadow-sm transition-all hover:scale-105 hover:shadow-md">
+                <div className="flex items-center gap-3">
                     <Bus className="h-8 w-8 text-primary" />
-                    <h3 className="text-lg font-bold">Fleet Management</h3>
+                    <h3 className="text-xl font-bold">Fleet Management</h3>
                 </div>
                 <p className="text-sm text-muted-foreground">
                   Easily add, edit, and track every bus in your fleet. View key details like mileage, driver info, and capacity at a glance.
                 </p>
               </div>
-              <div className="grid gap-2 rounded-lg border bg-card p-6 text-card-foreground shadow-sm transition-all hover:scale-105">
-                <div className="flex items-center gap-2">
+              <div className="grid gap-2 rounded-lg border bg-card p-6 text-card-foreground shadow-sm transition-all hover:scale-105 hover:shadow-md">
+                <div className="flex items-center gap-3">
                     <ShieldCheck className="h-8 w-8 text-primary" />
-                    <h3 className="text-lg font-bold">AI Maintenance</h3>
+                    <h3 className="text-xl font-bold">AI Maintenance</h3>
                 </div>
                 <p className="text-sm text-muted-foreground">
                   AI-powered scheduling predicts and assigns maintenance tasks, ensuring your fleet is always safe and compliant.
                 </p>
               </div>
-              <div className="grid gap-2 rounded-lg border bg-card p-6 text-card-foreground shadow-sm transition-all hover:scale-105">
-                <div className="flex items-center gap-2">
+              <div className="grid gap-2 rounded-lg border bg-card p-6 text-card-foreground shadow-sm transition-all hover:scale-105 hover:shadow-md">
+                <div className="flex items-center gap-3">
                     <Users className="h-8 w-8 text-primary" />
-                    <h3 className="text-lg font-bold">Role-Based Access</h3>
+                    <h3 className="text-xl font-bold">Role-Based Access</h3>
                 </div>
                 <p className="text-sm text-muted-foreground">
                   Dedicated dashboards for Admins, Managers, and Drivers, providing the right information to the right people.
@@ -103,7 +103,7 @@ export default function LandingPage() {
         </section>
       </main>
       <footer className="border-t">
-        <div className="container flex h-20 max-w-7xl items-center justify-between text-sm text-muted-foreground">
+        <div className="container flex h-20 max-w-7xl flex-col items-center justify-center gap-2 px-4 text-sm text-muted-foreground sm:h-auto sm:flex-row sm:justify-between sm:py-4 md:px-6">
             <p>© {new Date().getFullYear()} BusCare. All rights reserved.</p>
              <div className="flex items-center gap-4">
                 <Link href="#" className="hover:text-foreground">Privacy Policy</Link>
