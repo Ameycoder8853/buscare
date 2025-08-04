@@ -21,6 +21,11 @@ export default function RegisterPage() {
   const [schoolName, setSchoolName] = useState('');
   const [phone, setPhone] = useState('');
   const [address, setAddress] = useState('');
+  const [city, setCity] = useState('');
+  const [district, setDistrict] = useState('');
+  const [pincode, setPincode] = useState('');
+  const [principalName, setPrincipalName] = useState('');
+  const [principalPhoneNumber, setPrincipalPhoneNumber] = useState('');
   const [createUserWithEmailAndPassword, user, loading, error] = useCreateUserWithEmailAndPassword(auth);
   const router = useRouter();
   const { toast } = useToast();
@@ -35,6 +40,11 @@ export default function RegisterPage() {
           email,
           phone,
           address,
+          city,
+          district,
+          pincode,
+          principalName,
+          principalPhoneNumber,
         });
         router.push('/dashboard');
       }
@@ -68,25 +78,47 @@ export default function RegisterPage() {
           <CardContent>
             <form onSubmit={handleSignUp}>
               <div className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="school-name">School Name</Label>
-                  <Input id="school-name" placeholder="Springfield Elementary" required value={schoolName} onChange={e => setSchoolName(e.target.value)} />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="email">Email</Label>
-                  <Input id="email" type="email" placeholder="principal@springfield.edu" required value={email} onChange={e => setEmail(e.target.value)} />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="phone">Phone Number</Label>
-                  <Input id="phone" type="tel" placeholder="(123) 456-7890" required value={phone} onChange={e => setPhone(e.target.value)} />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="address">Address</Label>
-                  <Input id="address" placeholder="123 Education Lane" required value={address} onChange={e => setAddress(e.target.value)} />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="password">Password</Label>
-                  <Input id="password" type="password" required value={password} onChange={e => setPassword(e.target.value)} />
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="space-y-2 md:col-span-2">
+                        <Label htmlFor="school-name">School Name</Label>
+                        <Input id="school-name" placeholder="Springfield Elementary" required value={schoolName} onChange={e => setSchoolName(e.target.value)} />
+                    </div>
+                    <div className="space-y-2">
+                        <Label htmlFor="email">Email</Label>
+                        <Input id="email" type="email" placeholder="principal@springfield.edu" required value={email} onChange={e => setEmail(e.target.value)} />
+                    </div>
+                    <div className="space-y-2">
+                        <Label htmlFor="password">Password</Label>
+                        <Input id="password" type="password" required value={password} onChange={e => setPassword(e.target.value)} />
+                    </div>
+                     <div className="space-y-2 md:col-span-2">
+                        <Label htmlFor="address">Address</Label>
+                        <Input id="address" placeholder="123 Education Lane" required value={address} onChange={e => setAddress(e.target.value)} />
+                    </div>
+                     <div className="space-y-2">
+                        <Label htmlFor="city">City</Label>
+                        <Input id="city" placeholder="Springfield" required value={city} onChange={e => setCity(e.target.value)} />
+                    </div>
+                     <div className="space-y-2">
+                        <Label htmlFor="pincode">Pincode</Label>
+                        <Input id="pincode" placeholder="12345" required value={pincode} onChange={e => setPincode(e.target.value)} />
+                    </div>
+                    <div className="space-y-2 md:col-span-2">
+                        <Label htmlFor="district">District</Label>
+                        <Input id="district" placeholder="Springfield County" required value={district} onChange={e => setDistrict(e.target.value)} />
+                    </div>
+                    <div className="space-y-2">
+                        <Label htmlFor="principal-name">Principal's Name</Label>
+                        <Input id="principal-name" placeholder="Seymour Skinner" required value={principalName} onChange={e => setPrincipalName(e.target.value)} />
+                    </div>
+                    <div className="space-y-2">
+                        <Label htmlFor="principal-phone">Principal's Phone</Label>
+                        <Input id="principal-phone" type="tel" placeholder="(123) 456-7890" required value={principalPhoneNumber} onChange={e => setPrincipalPhoneNumber(e.target.value)} />
+                    </div>
+                     <div className="space-y-2 md:col-span-2">
+                        <Label htmlFor="phone">School Phone Number</Label>
+                        <Input id="phone" type="tel" placeholder="(123) 555-0123" required value={phone} onChange={e => setPhone(e.target.value)} />
+                    </div>
                 </div>
               </div>
               <Button type="submit" className="mt-6 w-full" disabled={loading}>

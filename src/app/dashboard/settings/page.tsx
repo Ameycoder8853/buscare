@@ -26,8 +26,13 @@ const managerFormSchema = z.object({
 const profileFormSchema = z.object({
     name: z.string().min(1, 'School name is required.'),
     email: z.string().email('Invalid email address.'),
-    phone: z.string().min(1, 'Phone number is required.'),
+    phone: z.string().min(1, 'School phone number is required.'),
     address: z.string().min(1, 'Address is required.'),
+    city: z.string().min(1, 'City is required.'),
+    district: z.string().min(1, 'District is required.'),
+    pincode: z.string().min(1, 'Pincode is required.'),
+    principalName: z.string().min(1, "Principal's name is required."),
+    principalPhoneNumber: z.string().min(1, "Principal's phone number is required."),
 });
 
 type ManagerFormValues = z.infer<typeof managerFormSchema>;
@@ -61,6 +66,11 @@ export default function SettingsPage() {
         email: '',
         phone: '',
         address: '',
+        city: '',
+        district: '',
+        pincode: '',
+        principalName: '',
+        principalPhoneNumber: '',
     }
   });
 
@@ -205,10 +215,25 @@ export default function SettingsPage() {
                                         <FormItem><FormLabel>Email Address</FormLabel><FormControl><Input type="email" {...field} /></FormControl><FormMessage /></FormItem>
                                     )} />
                                     <FormField control={profileForm.control} name="phone" render={({ field }) => (
-                                        <FormItem><FormLabel>Phone Number</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                                        <FormItem><FormLabel>School Phone Number</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
                                     )} />
                                     <FormField control={profileForm.control} name="address" render={({ field }) => (
                                         <FormItem><FormLabel>Address</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                                    )} />
+                                    <FormField control={profileForm.control} name="city" render={({ field }) => (
+                                        <FormItem><FormLabel>City</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                                    )} />
+                                    <FormField control={profileForm.control} name="district" render={({ field }) => (
+                                        <FormItem><FormLabel>District</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                                    )} />
+                                    <FormField control={profileForm.control} name="pincode" render={({ field }) => (
+                                        <FormItem><FormLabel>Pincode</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                                    )} />
+                                    <FormField control={profileForm.control} name="principalName" render={({ field }) => (
+                                        <FormItem><FormLabel>Principal's Name</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                                    )} />
+                                     <FormField control={profileForm.control} name="principalPhoneNumber" render={({ field }) => (
+                                        <FormItem><FormLabel>Principal's Phone Number</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
                                     )} />
                                 </div>
                                 <Button type="submit" disabled={isSaving}>
