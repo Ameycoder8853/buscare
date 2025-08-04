@@ -44,7 +44,7 @@ type ProfileFormValues = z.infer<typeof profileFormSchema>;
 export default function SettingsPage() {
   const [user, loadingAuth] = useAuthState(auth);
   const [managers, setManagers] = useState<Manager[]>([]);
-  const [loadingManagers, setLoadingManagers] = useState(true);
+  const [loadingData, setLoadingData] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [isManager, setIsManager] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
@@ -81,47 +81,50 @@ export default function SettingsPage() {
     }
   });
 
-  const fetchSchoolProfile = async (schoolId: string) => {
-    const schoolDocRef = doc(db, 'schools', schoolId);
-    const schoolDoc = await getDoc(schoolDocRef);
-    if (schoolDoc.exists()) {
-        const data = schoolDoc.data() as SchoolProfile;
-        setSchoolProfile(data);
-        profileForm.reset(data);
-    }
-  }
-
   useEffect(() => {
     const managerEmail = localStorage.getItem('managerEmail');
     if (managerEmail) {
       setIsManager(true);
-      if (view === 'team') {
-        router.push('/dashboard/settings?view=profile');
-      }
     }
-  }, [view, router]);
+  }, []);
 
   useEffect(() => {
-    const schoolId = user?.uid || localStorage.getItem('schoolId');
+    const schoolId = localStorage.getItem('schoolId') || user?.uid;
     if (schoolId) {
-        fetchSchoolProfile(schoolId);
-    }
-    if (user && !isManager) { 
-      setLoadingManagers(true);
-      const q = query(collection(db, 'managers'), where('schoolId', '==', user.uid));
-      const unsubscribe = onSnapshot(q, (querySnapshot) => {
-        const managersData: Manager[] = [];
-        querySnapshot.forEach((doc) => {
-          managersData.push({ id: doc.id, ...doc.data() } as Manager);
-        });
-        setManagers(managersData);
-        setLoadingManagers(false);
+      setLoadingData(true);
+      const schoolDocRef = doc(db, 'schools', schoolId);
+      const unsubscribeSchool = onSnapshot(schoolDocRef, (doc) => {
+        if (doc.exists()) {
+          const data = doc.data() as SchoolProfile;
+          setSchoolProfile(data);
+          profileForm.reset(data);
+        }
+        if (view === 'profile') setLoadingData(false);
       });
-      return () => unsubscribe();
-    } else {
-        setLoadingManagers(false);
+
+      if (user && !isManager && view === 'team') {
+        const q = query(collection(db, 'managers'), where('schoolId', '==', user.uid));
+        const unsubscribeManagers = onSnapshot(q, (querySnapshot) => {
+          const managersData: Manager[] = [];
+          querySnapshot.forEach((doc) => {
+            managersData.push({ id: doc.id, ...doc.data() } as Manager);
+          });
+          setManagers(managersData);
+          setLoadingData(false);
+        });
+        return () => {
+          unsubscribeSchool();
+          unsubscribeManagers();
+        }
+      } else {
+         setLoadingData(false);
+      }
+      return () => unsubscribeSchool();
+    } else if (!loadingAuth) {
+        setLoadingData(false);
     }
-  }, [user, isManager]);
+  }, [user, view, isManager, profileForm, loadingAuth]);
+
 
   const onManagerSubmit = async (values: ManagerFormValues) => {
     if (!user) return;
@@ -163,8 +166,7 @@ export default function SettingsPage() {
         await updateDoc(schoolDocRef, { photoURL });
         
         profileForm.setValue('photoURL', photoURL);
-        setSchoolProfile(prev => prev ? {...prev, photoURL} : null);
-
+        
         toast({
             title: 'Profile Picture Updated',
             description: 'Your new profile picture has been saved.',
@@ -206,8 +208,9 @@ export default function SettingsPage() {
   }
 
   const handleCancelEdit = () => {
-    const schoolId = user?.uid || localStorage.getItem('schoolId');
-    if(schoolId) fetchSchoolProfile(schoolId);
+    if(schoolProfile) {
+      profileForm.reset(schoolProfile);
+    }
     setIsEditing(false);
   }
 
@@ -218,8 +221,6 @@ export default function SettingsPage() {
         description: `The manager has been removed successfully.`,
       });
   };
-
-  const isLoading = loadingAuth || loadingManagers;
   
   const getTitle = () => {
     if (view === 'team') return 'Team Management';
@@ -230,6 +231,8 @@ export default function SettingsPage() {
     if (view === 'team') return "Add or remove managers for your school.";
     return "Update your school's public information."
   }
+  
+  const isLoading = loadingAuth || loadingData;
 
   return (
     <div className="flex min-h-screen w-full flex-col bg-muted/40">
@@ -247,7 +250,11 @@ export default function SettingsPage() {
       </header>
        <main className="flex-1 p-4 sm:px-6 sm:py-0 md:gap-8 md:p-6">
         <div className="max-w-4xl mx-auto">
-            {view === 'profile' && (
+            {isLoading ? (
+                 <div className="flex justify-center items-center py-16">
+                    <Loader2 className="h-12 w-12 animate-spin text-primary" />
+                </div>
+            ) : view === 'profile' && schoolProfile ? (
                 <Card>
                     <CardHeader>
                         <div className="flex justify-between items-start">
@@ -320,8 +327,7 @@ export default function SettingsPage() {
                         </Form>
                     </CardContent>
                 </Card>
-            )}
-            {view === 'team' && !isManager && (
+            ) : view === 'team' && !isManager ? (
                  <Card>
                     <CardHeader>
                     <CardTitle>Team Management</CardTitle>
@@ -352,9 +358,7 @@ export default function SettingsPage() {
                         </div>
                         <div className="space-y-4">
                             <h3 className="font-medium">Current Managers</h3>
-                            {isLoading ? (
-                                <p className="text-muted-foreground">Loading managers...</p>
-                            ) : managers.length > 0 ? (
+                            {managers.length > 0 ? (
                                 <ul className="space-y-2">
                                     {managers.map(manager => (
                                         <li key={manager.id} className="flex items-center justify-between rounded-md border p-3">
@@ -375,7 +379,7 @@ export default function SettingsPage() {
                         </div>
                     </CardContent>
                 </Card>
-            )}
+            ) : null}
         </div>
        </main>
     </div>

@@ -13,28 +13,21 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }) {
   const [user, loading] = useAuthState(auth);
-  const [isManager, setIsManager] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
-  const router = useRouter();
+  const [isVerified, setIsVerified] = useState(false);
 
   useEffect(() => {
     const managerEmail = localStorage.getItem('managerEmail');
-    if (managerEmail) {
-      setIsManager(true);
+    if (loading) {
+      return; // Wait for auth state to resolve
     }
-  }, []);
-
-  useEffect(() => {
-    if (!loading) {
-      if (!user && !isManager) {
-        router.push('/signin');
-      } else {
-        setIsLoading(false);
-      }
+    if (user || managerEmail) {
+      setIsVerified(true);
+    } else {
+      router.push('/signin');
     }
-  }, [user, loading, router, isManager]);
+  }, [user, loading, router]);
 
-  if (isLoading) {
+  if (!isVerified) {
     return (
         <div className="flex min-h-screen w-full flex-col items-center justify-center bg-muted/40">
             <Loader2 className="h-16 w-16 animate-spin" />
@@ -43,9 +36,5 @@ export default function DashboardLayout({
     );
   }
 
-  if (user || isManager) {
-    return <>{children}</>;
-  }
-
-  return null;
+  return <>{children}</>;
 }

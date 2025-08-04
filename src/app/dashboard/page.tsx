@@ -23,18 +23,9 @@ export default function DashboardPage() {
   const [filter, setFilter] = useState<'all' | 'overdue'>('all');
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingBus, setEditingBus] = useState<Bus | null>(null);
-  const [schoolId, setSchoolId] = useState<string | null>(null);
 
   useEffect(() => {
-    const managerSchoolId = localStorage.getItem('schoolId');
-    if (managerSchoolId) {
-      setSchoolId(managerSchoolId);
-    } else if (user) {
-      setSchoolId(user.uid);
-    }
-  }, [user]);
-
-  useEffect(() => {
+    const schoolId = localStorage.getItem('schoolId');
     if (schoolId) {
       setLoadingBuses(true);
       const q = query(collection(db, 'buses'), where('schoolId', '==', schoolId));
@@ -45,11 +36,28 @@ export default function DashboardPage() {
         });
         setBuses(busesData);
         setLoadingBuses(false);
+      }, (error) => {
+        console.error("Error fetching buses:", error);
+        setLoadingBuses(false);
       });
 
       return () => unsubscribe();
+    } else if (user) { // Fallback for initial load
+       const q = query(collection(db, 'buses'), where('schoolId', '==', user.uid));
+       const unsubscribe = onSnapshot(q, (querySnapshot) => {
+        const busesData: Bus[] = [];
+        querySnapshot.forEach((doc) => {
+          busesData.push({ id: doc.id, ...doc.data() } as Bus);
+        });
+        setBuses(busesData);
+        setLoadingBuses(false);
+      }, (error) => {
+        console.error("Error fetching buses:", error);
+        setLoadingBuses(false);
+      });
+      return () => unsubscribe();
     }
-  }, [schoolId]);
+  }, [user]);
 
   const handleEditBus = (bus: Bus) => {
     setEditingBus(bus);
@@ -66,6 +74,7 @@ export default function DashboardPage() {
   };
 
   const handleBusSave = async (busData: Omit<Bus, 'id' | 'schoolId'>, busId?: string) => {
+    const schoolId = localStorage.getItem('schoolId') || user?.uid;
     if (!schoolId) return;
     
     if (busId) { // Existing bus

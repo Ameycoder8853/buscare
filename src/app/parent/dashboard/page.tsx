@@ -2,7 +2,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { collection, query, where, getDocs, onSnapshot } from 'firebase/firestore';
+import { collection, onSnapshot, query, where } from 'firebase/firestore';
 import { db } from '@/lib/firebase/config';
 import type { Bus } from '@/types';
 import { Loader2 } from 'lucide-react';
@@ -14,21 +14,17 @@ import { useRouter } from 'next/navigation';
 export default function ParentDashboardPage() {
   const [buses, setBuses] = useState<Bus[]>([]);
   const [loading, setLoading] = useState(true);
-  const [parentEmail, setParentEmail] = useState<string | null>(null);
   const router = useRouter();
 
   useEffect(() => {
-    const email = localStorage.getItem('parentEmail');
-    setParentEmail(email);
-  }, []);
-
-  useEffect(() => {
+    const parentEmail = localStorage.getItem('parentEmail');
     if (parentEmail) {
       const q = query(
         collection(db, 'buses'),
         where('students', 'array-contains-any', [{parentEmail: parentEmail, name: ''}]) // This is a workaround
       );
 
+      // A more robust query would be better, but for this demo, we filter client-side
       const unsubscribe = onSnapshot(collection(db, 'buses'), (querySnapshot) => {
         const busesData: Bus[] = [];
         querySnapshot.forEach((doc) => {
@@ -48,12 +44,15 @@ export default function ParentDashboardPage() {
     } else {
       setLoading(false);
     }
-  }, [parentEmail]);
+  }, []);
 
   const handleLogout = () => {
     localStorage.removeItem('parentEmail');
     router.push('/signin');
   };
+  
+  const parentEmail = typeof window !== 'undefined' ? localStorage.getItem('parentEmail') : '';
+
 
   return (
     <div className="flex min-h-screen w-full flex-col bg-muted/40">
