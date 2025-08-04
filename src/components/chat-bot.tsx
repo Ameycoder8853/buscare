@@ -172,8 +172,8 @@ export function ChatBot() {
                         }}
                         placeholder="Ask about your fleet..."
                         className="flex-1 resize-none"
-                        minRows={1}
-                        maxRows={4}
+                        minRows={2}
+                        maxRows={5}
                     />
                     <Button onClick={handleSend} disabled={isLoading || !input.trim()} size="icon" className="flex-shrink-0">
                         <Send className="h-4 w-4" />
