@@ -31,7 +31,7 @@ export default function LandingPage() {
         <section className="container grid max-w-7xl grid-cols-1 items-center gap-8 px-4 py-12 md:grid-cols-2 md:gap-12 md:px-6 md:py-24">
           <div className="space-y-6 text-center md:text-left">
             <h1 className="font-headline text-4xl font-bold tracking-tighter sm:text-5xl md:text-6xl">
-              The Smart Way to Manage Your School Bus Fleet
+              The Smart Way to Manage Your School Buses
             </h1>
             <p className="max-w-[600px] text-muted-foreground md:text-xl/relaxed">
               BusCare provides a comprehensive, easy-to-use platform for schools to manage buses, track maintenance, and ensure student safety.
