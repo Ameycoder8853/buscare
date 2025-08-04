@@ -8,7 +8,7 @@ import { collection, addDoc, query, where, onSnapshot, doc, deleteDoc, getDoc, u
 import { z } from 'zod';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Loader2, Trash, ArrowLeft } from 'lucide-react';
+import { Loader2, Trash, ArrowLeft, Pencil } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -44,6 +44,7 @@ export default function SettingsPage() {
   const [loadingManagers, setLoadingManagers] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [isManager, setIsManager] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
   const { toast } = useToast();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -74,12 +75,19 @@ export default function SettingsPage() {
     }
   });
 
+  const fetchSchoolProfile = async (schoolId: string) => {
+    const schoolDocRef = doc(db, 'schools', schoolId);
+    const schoolDoc = await getDoc(schoolDocRef);
+    if (schoolDoc.exists()) {
+        profileForm.reset(schoolDoc.data() as ProfileFormValues);
+    }
+  }
+
   useEffect(() => {
     const managerEmail = localStorage.getItem('managerEmail');
     if (managerEmail) {
       setIsManager(true);
       if (view === 'team') {
-        // Redirect manager away from team view
         router.push('/dashboard/settings?view=profile');
       }
     }
@@ -88,14 +96,7 @@ export default function SettingsPage() {
   useEffect(() => {
     const schoolId = user?.uid || localStorage.getItem('schoolId');
     if (schoolId) {
-        const fetchSchoolProfile = async () => {
-            const schoolDocRef = doc(db, 'schools', schoolId);
-            const schoolDoc = await getDoc(schoolDocRef);
-            if (schoolDoc.exists()) {
-                profileForm.reset(schoolDoc.data() as ProfileFormValues);
-            }
-        }
-        fetchSchoolProfile();
+        fetchSchoolProfile(schoolId);
     }
     if (user && !isManager) { 
       setLoadingManagers(true);
@@ -112,7 +113,7 @@ export default function SettingsPage() {
     } else {
         setLoadingManagers(false);
     }
-  }, [user, profileForm, isManager]);
+  }, [user, isManager]);
 
   const onManagerSubmit = async (values: ManagerFormValues) => {
     if (!user) return;
@@ -150,6 +151,7 @@ export default function SettingsPage() {
         title: 'Profile Updated',
         description: `Your school's profile has been updated successfully.`,
       });
+      setIsEditing(false);
     } catch (error) {
          console.error('Error updating profile:', error);
         toast({
@@ -160,6 +162,12 @@ export default function SettingsPage() {
     } finally {
         setIsSaving(false);
     }
+  }
+
+  const handleCancelEdit = () => {
+    const schoolId = user?.uid || localStorage.getItem('schoolId');
+    if(schoolId) fetchSchoolProfile(schoolId);
+    setIsEditing(false);
   }
 
   const deleteManager = async (managerId: string) => {
@@ -174,7 +182,7 @@ export default function SettingsPage() {
   
   const getTitle = () => {
     if (view === 'team') return 'Team Management';
-    return 'Profile Settings';
+    return 'School Profile';
   }
 
   const getDescription = () => {
@@ -201,45 +209,60 @@ export default function SettingsPage() {
             {view === 'profile' && (
                 <Card>
                     <CardHeader>
-                        <CardTitle>School Profile</CardTitle>
-                        <CardDescription>Update your school's public information.</CardDescription>
+                        <div className="flex justify-between items-center">
+                            <div>
+                                <CardTitle>School Profile</CardTitle>
+                                <CardDescription>View and update your school's public information.</CardDescription>
+                            </div>
+                            {!isEditing && (
+                                <Button variant="outline" onClick={() => setIsEditing(true)}>
+                                    <Pencil className="mr-2 h-4 w-4" />
+                                    Edit Profile
+                                </Button>
+                            )}
+                        </div>
                     </CardHeader>
                     <CardContent>
                         <Form {...profileForm}>
                             <form onSubmit={profileForm.handleSubmit(onProfileSubmit)} className="space-y-4">
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                     <FormField control={profileForm.control} name="name" render={({ field }) => (
-                                        <FormItem><FormLabel>School Name</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                                        <FormItem><FormLabel>School Name</FormLabel><FormControl><Input {...field} readOnly={!isEditing} /></FormControl><FormMessage /></FormItem>
                                     )} />
                                     <FormField control={profileForm.control} name="email" render={({ field }) => (
-                                        <FormItem><FormLabel>Email Address</FormLabel><FormControl><Input type="email" {...field} /></FormControl><FormMessage /></FormItem>
+                                        <FormItem><FormLabel>Email Address</FormLabel><FormControl><Input type="email" {...field} readOnly /></FormControl><FormMessage /></FormItem>
                                     )} />
                                     <FormField control={profileForm.control} name="phone" render={({ field }) => (
-                                        <FormItem><FormLabel>School Phone Number</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                                        <FormItem><FormLabel>School Phone Number</FormLabel><FormControl><Input {...field} readOnly={!isEditing} /></FormControl><FormMessage /></FormItem>
                                     )} />
                                     <FormField control={profileForm.control} name="address" render={({ field }) => (
-                                        <FormItem><FormLabel>Address</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                                        <FormItem><FormLabel>Address</FormLabel><FormControl><Input {...field} readOnly={!isEditing} /></FormControl><FormMessage /></FormItem>
                                     )} />
                                     <FormField control={profileForm.control} name="city" render={({ field }) => (
-                                        <FormItem><FormLabel>City</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                                        <FormItem><FormLabel>City</FormLabel><FormControl><Input {...field} readOnly={!isEditing} /></FormControl><FormMessage /></FormItem>
                                     )} />
                                     <FormField control={profileForm.control} name="district" render={({ field }) => (
-                                        <FormItem><FormLabel>District</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                                        <FormItem><FormLabel>District</FormLabel><FormControl><Input {...field} readOnly={!isEditing} /></FormControl><FormMessage /></FormItem>
                                     )} />
                                     <FormField control={profileForm.control} name="pincode" render={({ field }) => (
-                                        <FormItem><FormLabel>Pincode</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                                        <FormItem><FormLabel>Pincode</FormLabel><FormControl><Input {...field} readOnly={!isEditing} /></FormControl><FormMessage /></FormItem>
                                     )} />
                                     <FormField control={profileForm.control} name="principalName" render={({ field }) => (
-                                        <FormItem><FormLabel>Principal's Name</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                                        <FormItem><FormLabel>Principal's Name</FormLabel><FormControl><Input {...field} readOnly={!isEditing} /></FormControl><FormMessage /></FormItem>
                                     )} />
                                      <FormField control={profileForm.control} name="principalPhoneNumber" render={({ field }) => (
-                                        <FormItem><FormLabel>Principal's Phone Number</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                                        <FormItem><FormLabel>Principal's Phone Number</FormLabel><FormControl><Input {...field} readOnly={!isEditing} /></FormControl><FormMessage /></FormItem>
                                     )} />
                                 </div>
-                                <Button type="submit" disabled={isSaving}>
-                                    {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                                    Save Changes
-                                </Button>
+                                {isEditing && (
+                                    <div className="flex justify-end gap-2">
+                                        <Button type="button" variant="ghost" onClick={handleCancelEdit} disabled={isSaving}>Cancel</Button>
+                                        <Button type="submit" disabled={isSaving}>
+                                            {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                                            Save Changes
+                                        </Button>
+                                    </div>
+                                )}
                             </form>
                         </Form>
                     </CardContent>
@@ -305,3 +328,4 @@ export default function SettingsPage() {
     </div>
   );
 }
+
