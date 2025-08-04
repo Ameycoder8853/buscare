@@ -23,6 +23,19 @@ export interface Manager {
     email: string;
 }
 
+export interface SchoolProfile {
+    name: string;
+    email: string;
+    phone: string;
+    address: string;
+    city: string;
+    district: string;
+    pincode: string;
+    principalName: string;
+    principalPhoneNumber: string;
+    photoURL?: string;
+}
+
 export interface Bus {
   id: string;
   schoolId?: string; // Foreign key to the school
@@ -36,7 +49,7 @@ export interface Bus {
   engineType: 'diesel' | 'gasoline' | 'electric';
   mileage: number;
   averageDailyMileage: number;
-  lastOilChange: string; // YYYY-MM-DD
+  lastOilChange: string; // YYYYY-MM-DD
   tireCondition: 'new' | 'good' | 'worn';
   insuranceExpiry: string; // YYYY-MM-DD
   inspectionCertificateExpiry: string; // YYYY-MM-DD

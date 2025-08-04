@@ -7,13 +7,14 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import Logo from '@/components/logo';
-import { useCreateUserWithEmailAndPassword } from 'react-firebase-hooks/auth';
+import { useCreateUserWithEmailAndPassword, useSignInWithGoogle } from 'react-firebase-hooks/auth';
 import { auth, db } from '@/lib/firebase/config';
 import { FormEvent, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
-import { doc, setDoc } from 'firebase/firestore';
+import { doc, setDoc, getDoc } from 'firebase/firestore';
 import { Loader2 } from 'lucide-react';
+import { Separator } from '@/components/ui/separator';
 
 export default function RegisterPage() {
   const [email, setEmail] = useState('');
@@ -26,9 +27,45 @@ export default function RegisterPage() {
   const [pincode, setPincode] = useState('');
   const [principalName, setPrincipalName] = useState('');
   const [principalPhoneNumber, setPrincipalPhoneNumber] = useState('');
+  
   const [createUserWithEmailAndPassword, user, loading, error] = useCreateUserWithEmailAndPassword(auth);
+  const [signInWithGoogle, googleUser, googleLoading, googleError] = useSignInWithGoogle(auth);
+  
   const router = useRouter();
   const { toast } = useToast();
+  
+  const isLoading = loading || googleLoading;
+
+  const handleGoogleSignUp = async () => {
+    try {
+        const res = await signInWithGoogle();
+        if (res) {
+            const user = res.user;
+            const schoolDocRef = doc(db, 'schools', user.uid);
+            const schoolDoc = await getDoc(schoolDocRef);
+
+            if (!schoolDoc.exists()) {
+                 await setDoc(schoolDocRef, {
+                    name: user.displayName || 'New School',
+                    email: user.email,
+                    photoURL: user.photoURL || '',
+                    phone: '',
+                    address: '',
+                    city: '',
+                    district: '',
+                    pincode: '',
+                    principalName: '',
+                    principalPhoneNumber: '',
+                });
+            }
+            router.push('/dashboard');
+        }
+    } catch(e) {
+        console.error(e);
+        toast({ variant: 'destructive', title: 'Error', description: 'Could not sign up with Google.'});
+    }
+  }
+
 
   const handleSignUp = async (e: FormEvent) => {
     e.preventDefault();
@@ -45,6 +82,7 @@ export default function RegisterPage() {
           pincode,
           principalName,
           principalPhoneNumber,
+          photoURL: '', // Initially no photo for email signup
         });
         router.push('/dashboard');
       }
@@ -54,14 +92,15 @@ export default function RegisterPage() {
   };
 
   useEffect(() => {
-    if (error) {
+    const authError = error || googleError;
+    if (authError) {
       toast({
         variant: 'destructive',
         title: 'Error creating account',
-        description: error.message,
+        description: authError.message,
       });
     }
-  }, [error, toast]);
+  }, [error, googleError, toast]);
 
 
   return (
@@ -121,11 +160,23 @@ export default function RegisterPage() {
                     </div>
                 </div>
               </div>
-              <Button type="submit" className="mt-6 w-full" disabled={loading}>
-                {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                Sign Up
+              <Button type="submit" className="mt-6 w-full" disabled={isLoading}>
+                {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                Sign Up with Email
               </Button>
             </form>
+
+            <div className="my-4 flex items-center">
+                <Separator className="flex-1" />
+                <span className="mx-4 text-xs text-muted-foreground">OR</span>
+                <Separator className="flex-1" />
+            </div>
+
+            <Button variant="outline" className="w-full" onClick={handleGoogleSignUp} disabled={isLoading}>
+                 {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                Sign Up with Google
+            </Button>
+            
             <div className="mt-4 text-center text-sm">
               Already have an account?{' '}
               <Link href="/signin" className="underline">

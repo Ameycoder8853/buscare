@@ -18,12 +18,12 @@ import { auth, db } from '@/lib/firebase/config';
 import { doc, getDoc } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import type { SchoolProfile } from '@/types';
 
 export function UserNav() {
   const [user] = useAuthState(auth);
   const [signOut] = useSignOut(auth);
-  const [schoolName, setSchoolName] = useState('');
-  const [schoolEmail, setSchoolEmail] = useState('');
+  const [profile, setProfile] = useState<SchoolProfile | null>(null);
   const [isManager, setIsManager] = useState(false);
   const router = useRouter();
 
@@ -35,22 +35,21 @@ export function UserNav() {
 
       if (managerEmail && schoolId) {
         setIsManager(true);
-        setSchoolEmail(managerEmail);
         const schoolDocRef = doc(db, 'schools', schoolId);
         const schoolDoc = await getDoc(schoolDocRef);
         if (schoolDoc.exists()) {
-          setSchoolName(schoolDoc.data().name);
+          const schoolData = schoolDoc.data() as SchoolProfile;
+          setProfile({...schoolData, email: managerEmail });
         } else {
-          setSchoolName('Manager Account');
+          setProfile({ name: 'Manager Account', email: managerEmail, photoURL: '' } as SchoolProfile)
         }
       } else if (user) {
         setIsManager(false);
         const schoolDocRef = doc(db, 'schools', user.uid);
         const schoolDoc = await getDoc(schoolDocRef);
         if (schoolDoc.exists()) {
-          const schoolData = schoolDoc.data();
-          setSchoolName(schoolData.name);
-          setSchoolEmail(schoolData.email);
+          const schoolData = schoolDoc.data() as SchoolProfile;
+          setProfile(schoolData);
         }
       }
     };
@@ -69,22 +68,28 @@ export function UserNav() {
     }
   }
 
+  const name = profile?.name || 'School';
+  const email = profile?.email || 'school@example.com';
+  const photoURL = profile?.photoURL;
+  const fallback = name?.charAt(0)?.toUpperCase() || 'S';
+
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" className="relative h-8 w-8 rounded-full">
           <Avatar className="h-9 w-9">
-            <AvatarImage src="https://placehold.co/40x40" alt="User avatar" data-ai-hint="user avatar" />
-            <AvatarFallback>{schoolName?.charAt(0)?.toUpperCase() || 'S'}</AvatarFallback>
+            <AvatarImage src={photoURL} alt="User avatar" />
+            <AvatarFallback>{fallback}</AvatarFallback>
           </Avatar>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-56" align="end" forceMount>
         <DropdownMenuLabel className="font-normal">
           <div className="flex flex-col space-y-1">
-            <p className="text-sm font-medium leading-none">{schoolName || 'School Name'}</p>
+            <p className="text-sm font-medium leading-none">{name}</p>
             <p className="text-xs leading-none text-muted-foreground">
-              {schoolEmail || 'school@example.com'}
+              {email}
             </p>
           </div>
         </DropdownMenuLabel>

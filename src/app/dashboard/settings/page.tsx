@@ -1,21 +1,23 @@
 
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useAuthState } from 'react-firebase-hooks/auth';
-import { auth, db } from '@/lib/firebase/config';
+import { auth, db, storage } from '@/lib/firebase/config';
 import { collection, addDoc, query, where, onSnapshot, doc, deleteDoc, getDoc, updateDoc } from 'firebase/firestore';
+import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { z } from 'zod';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Loader2, Trash, ArrowLeft, Pencil } from 'lucide-react';
+import { Loader2, Trash, ArrowLeft, Pencil, Camera } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { useToast } from '@/hooks/use-toast';
-import type { Manager } from '@/types';
+import type { Manager, SchoolProfile } from '@/types';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 
 const managerFormSchema = z.object({
   name: z.string().min(1, 'Manager name is required.'),
@@ -33,6 +35,7 @@ const profileFormSchema = z.object({
     pincode: z.string().min(1, 'Pincode is required.'),
     principalName: z.string().min(1, "Principal's name is required."),
     principalPhoneNumber: z.string().min(1, "Principal's phone number is required."),
+    photoURL: z.string().optional(),
 });
 
 type ManagerFormValues = z.infer<typeof managerFormSchema>;
@@ -45,10 +48,12 @@ export default function SettingsPage() {
   const [isSaving, setIsSaving] = useState(false);
   const [isManager, setIsManager] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
+  const [schoolProfile, setSchoolProfile] = useState<SchoolProfile | null>(null);
   const { toast } = useToast();
   const router = useRouter();
   const searchParams = useSearchParams();
   const view = searchParams.get('view') || 'profile';
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
 
   const managerForm = useForm<ManagerFormValues>({
@@ -72,6 +77,7 @@ export default function SettingsPage() {
         pincode: '',
         principalName: '',
         principalPhoneNumber: '',
+        photoURL: '',
     }
   });
 
@@ -79,7 +85,9 @@ export default function SettingsPage() {
     const schoolDocRef = doc(db, 'schools', schoolId);
     const schoolDoc = await getDoc(schoolDocRef);
     if (schoolDoc.exists()) {
-        profileForm.reset(schoolDoc.data() as ProfileFormValues);
+        const data = schoolDoc.data() as SchoolProfile;
+        setSchoolProfile(data);
+        profileForm.reset(data);
     }
   }
 
@@ -139,6 +147,39 @@ export default function SettingsPage() {
       setIsSaving(false);
     }
   };
+
+  const handleProfilePictureUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const schoolId = user?.uid || localStorage.getItem('schoolId');
+    const file = e.target.files?.[0];
+    if (!file || !schoolId) return;
+
+    setIsSaving(true);
+    try {
+        const storageRef = ref(storage, `profile_pictures/${schoolId}/${file.name}`);
+        await uploadBytes(storageRef, file);
+        const photoURL = await getDownloadURL(storageRef);
+        
+        const schoolDocRef = doc(db, 'schools', schoolId);
+        await updateDoc(schoolDocRef, { photoURL });
+        
+        profileForm.setValue('photoURL', photoURL);
+        setSchoolProfile(prev => prev ? {...prev, photoURL} : null);
+
+        toast({
+            title: 'Profile Picture Updated',
+            description: 'Your new profile picture has been saved.',
+        });
+    } catch (error) {
+         console.error('Error uploading profile picture:', error);
+        toast({
+            variant: 'destructive',
+            title: 'Upload Error',
+            description: 'Failed to upload new profile picture.',
+        });
+    } finally {
+        setIsSaving(false);
+    }
+  }
 
   const onProfileSubmit = async (values: ProfileFormValues) => {
     const schoolId = user?.uid || localStorage.getItem('schoolId');
@@ -209,10 +250,22 @@ export default function SettingsPage() {
             {view === 'profile' && (
                 <Card>
                     <CardHeader>
-                        <div className="flex justify-between items-center">
-                            <div>
-                                <CardTitle>School Profile</CardTitle>
-                                <CardDescription>View and update your school's public information.</CardDescription>
+                        <div className="flex justify-between items-start">
+                            <div className='flex items-center gap-4'>
+                                <div className='relative'>
+                                    <Avatar className="h-20 w-20">
+                                        <AvatarImage src={profileForm.watch('photoURL')} alt="School Logo" />
+                                        <AvatarFallback>{schoolProfile?.name?.charAt(0).toUpperCase()}</AvatarFallback>
+                                    </Avatar>
+                                     <input type="file" ref={fileInputRef} onChange={handleProfilePictureUpload} accept="image/*" className="hidden" />
+                                    <Button size="icon" className="absolute bottom-0 right-0 h-7 w-7 rounded-full" onClick={() => fileInputRef.current?.click()} disabled={isSaving}>
+                                        <Camera className="h-4 w-4" />
+                                    </Button>
+                                </div>
+                                <div>
+                                    <CardTitle>School Profile</CardTitle>
+                                    <CardDescription>View and update your school's public information.</CardDescription>
+                                </div>
                             </div>
                             {!isEditing && (
                                 <Button variant="outline" onClick={() => setIsEditing(true)}>
@@ -328,4 +381,3 @@ export default function SettingsPage() {
     </div>
   );
 }
-
