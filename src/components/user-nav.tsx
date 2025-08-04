@@ -61,10 +61,11 @@ export function UserNav() {
     if (isManager) {
       localStorage.removeItem('managerEmail');
       localStorage.removeItem('schoolId');
-      router.push('/');
+      router.push('/signin');
     } else {
       await signOut();
       localStorage.removeItem('schoolId');
+      router.push('/signin');
     }
   }
 

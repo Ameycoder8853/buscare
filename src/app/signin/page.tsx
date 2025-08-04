@@ -1,0 +1,236 @@
+
+'use client';
+
+import Link from 'next/link';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import Logo from '@/components/logo';
+import { useSignInWithEmailAndPassword } from 'react-firebase-hooks/auth';
+import { auth, db } from '@/lib/firebase/config';
+import { FormEvent, useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { useToast } from '@/hooks/use-toast';
+import { Loader2 } from 'lucide-react';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { collection, getDocs, query, where } from 'firebase/firestore';
+
+type Role = 'school' | 'parent' | 'manager' | 'driver';
+
+export default function LoginPage() {
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [role, setRole] = useState<Role>('school');
+  const [signInWithEmailAndPassword, user, loading, error] = useSignInWithEmailAndPassword(auth);
+  const router = useRouter();
+  const { toast } = useToast();
+  const [isLoggingIn, setIsLoggingIn] = useState(false);
+
+  const handleParentLogin = async () => {
+    setIsLoggingIn(true);
+    try {
+      const q = query(collection(db, 'parents'), where('email', '==', email), where('password', '==', password));
+      const querySnapshot = await getDocs(q);
+      if (querySnapshot.empty) {
+        toast({
+          variant: 'destructive',
+          title: 'Error signing in',
+          description: 'Invalid email or password for parent.',
+        });
+      } else {
+        const parentDoc = querySnapshot.docs[0];
+        // In a real app, you'd use a secure token.
+        // For this demo, we store the parent's email in localStorage to "log them in".
+        localStorage.setItem('parentEmail', parentDoc.data().email);
+        router.push('/parent/dashboard');
+      }
+    } catch (e) {
+      console.error(e);
+      toast({
+        variant: 'destructive',
+        title: 'Login Error',
+        description: 'An unexpected error occurred.',
+      });
+    } finally {
+      setIsLoggingIn(false);
+    }
+  };
+
+  const handleDriverLogin = async () => {
+    setIsLoggingIn(true);
+    try {
+      const q = query(collection(db, 'drivers'), where('email', '==', email), where('password', '==', password));
+      const querySnapshot = await getDocs(q);
+      if (querySnapshot.empty) {
+        toast({
+          variant: 'destructive',
+          title: 'Error signing in',
+          description: 'Invalid email or password for driver.',
+        });
+      } else {
+        const driverDoc = querySnapshot.docs[0];
+        localStorage.setItem('driverEmail', driverDoc.data().email);
+        router.push('/driver/dashboard');
+      }
+    } catch (e) {
+      console.error(e);
+      toast({
+        variant: 'destructive',
+        title: 'Login Error',
+        description: 'An unexpected error occurred.',
+      });
+    } finally {
+      setIsLoggingIn(false);
+    }
+  };
+
+  const handleManagerLogin = async () => {
+    setIsLoggingIn(true);
+    try {
+      const q = query(collection(db, 'managers'), where('email', '==', email), where('password', '==', password));
+      const querySnapshot = await getDocs(q);
+      if (querySnapshot.empty) {
+        toast({
+          variant: 'destructive',
+          title: 'Error signing in',
+          description: 'Invalid email or password for manager.',
+        });
+      } else {
+        const managerDoc = querySnapshot.docs[0];
+        localStorage.setItem('managerEmail', managerDoc.data().email);
+        localStorage.setItem('schoolId', managerDoc.data().schoolId); // Store schoolId for the manager
+        router.push('/dashboard');
+      }
+    } catch (e) {
+      console.error(e);
+      toast({
+        variant: 'destructive',
+        title: 'Login Error',
+        description: 'An unexpected error occurred.',
+      });
+    } finally {
+      setIsLoggingIn(false);
+    }
+  };
+
+
+  const handleSchoolLogin = async () => {
+    setIsLoggingIn(true);
+    try {
+      const res = await signInWithEmailAndPassword(email, password);
+      if (res) {
+        localStorage.removeItem('managerEmail'); // Clear manager session
+        localStorage.setItem('schoolId', res.user.uid);
+        router.push('/dashboard');
+      }
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setIsLoggingIn(false);
+    }
+  };
+
+
+  const handleSignIn = async (e: FormEvent) => {
+    e.preventDefault();
+    if (role === 'school') {
+      await handleSchoolLogin();
+    } else if (role === 'parent') {
+      await handleParentLogin();
+    } else if (role === 'driver') {
+      await handleDriverLogin();
+    } else if (role === 'manager') {
+        await handleManagerLogin();
+    } else {
+       toast({
+        variant: 'destructive',
+        title: 'Coming Soon',
+        description: `${role.charAt(0).toUpperCase() + role.slice(1)} login is not yet available.`,
+      });
+    }
+  };
+
+  useEffect(() => {
+    if (error) {
+      toast({
+        variant: 'destructive',
+        title: 'Error signing in',
+        description: error.message,
+      });
+    }
+  }, [error, toast]);
+
+  const isLoading = loading || isLoggingIn;
+
+  return (
+    <div className="flex min-h-screen flex-col items-center justify-center bg-background p-4">
+      <div className="w-full max-w-md">
+        <Card>
+          <CardHeader className="text-center">
+            <div className="mb-4 flex justify-center">
+              <Logo />
+            </div>
+            <CardTitle className="font-headline text-2xl">Welcome Back to BusCare</CardTitle>
+            <CardDescription>Enter your credentials to access your dashboard.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <form onSubmit={handleSignIn}>
+              <div className="space-y-4">
+                 <div className="space-y-2">
+                    <Label>Sign in as</Label>
+                    <RadioGroup defaultValue="school" onValueChange={(value) => setRole(value as Role)} className="grid grid-cols-4 gap-4">
+                      <div>
+                        <RadioGroupItem value="school" id="school" className="peer sr-only" />
+                        <Label htmlFor="school" className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary">
+                          School
+                        </Label>
+                      </div>
+                      <div>
+                        <RadioGroupItem value="manager" id="manager" className="peer sr-only" />
+                        <Label htmlFor="manager" className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary">
+                          Manager
+                        </Label>
+                      </div>
+                       <div>
+                        <RadioGroupItem value="parent" id="parent" className="peer sr-only" />
+                        <Label htmlFor="parent" className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary">
+                          Parent
+                        </Label>
+                      </div>
+                       <div>
+                        <RadioGroupItem value="driver" id="driver" className="peer sr-only" />
+                        <Label htmlFor="driver" className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary">
+                          Driver
+                        </Label>
+                      </div>
+                    </RadioGroup>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="email">Email</Label>
+                  <Input id="email" type="email" placeholder="you@example.com" required value={email} onChange={(e) => setEmail(e.target.value)} />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="password">Password</Label>
+                  <Input id="password" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} />
+                </div>
+              </div>
+              <div className="mt-6 flex flex-col gap-4">
+                <Button type="submit" className="w-full" disabled={isLoading}>
+                  {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                  Sign In
+                </Button>
+              </div>
+            </form>
+            <div className="mt-4 text-center text-sm">
+              Don't have a school account?{' '}
+              <Link href="/signup" className="underline">
+                Register here
+              </Link>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+}

@@ -16,7 +16,7 @@ export default function DriverLayout({
   useEffect(() => {
     const driverEmail = localStorage.getItem('driverEmail');
     if (!driverEmail) {
-      router.push('/');
+      router.push('/signin');
     } else {
       setIsVerified(true);
     }

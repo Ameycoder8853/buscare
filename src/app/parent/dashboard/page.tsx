@@ -52,7 +52,7 @@ export default function ParentDashboardPage() {
 
   const handleLogout = () => {
     localStorage.removeItem('parentEmail');
-    router.push('/');
+    router.push('/signin');
   };
 
   return (

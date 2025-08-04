@@ -52,7 +52,7 @@ export default function DriverDashboardPage() {
 
   const handleLogout = () => {
     localStorage.removeItem('driverEmail');
-    router.push('/');
+    router.push('/signin');
   };
 
   const handleEditBus = () => {

@@ -16,7 +16,7 @@ export default function ParentLayout({
   useEffect(() => {
     const parentEmail = localStorage.getItem('parentEmail');
     if (!parentEmail) {
-      router.push('/');
+      router.push('/signin');
     } else {
       setIsVerified(true);
     }
