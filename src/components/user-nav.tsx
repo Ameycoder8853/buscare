@@ -89,12 +89,14 @@ export function UserNav() {
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuGroup>
-            <DropdownMenuItem onSelect={() => router.push('/dashboard/settings')}>
+            <DropdownMenuItem onSelect={() => router.push('/dashboard/settings?view=profile')}>
                 Profile
             </DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => router.push('/dashboard/settings')}>
-                Settings
+           {!isManager && (
+             <DropdownMenuItem onSelect={() => router.push('/dashboard/settings?view=team')}>
+                Team Management
             </DropdownMenuItem>
+           )}
             <DropdownMenuItem>
                 Billing
             </DropdownMenuItem>

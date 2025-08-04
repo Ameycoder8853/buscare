@@ -15,9 +15,7 @@ import { Input } from '@/components/ui/input';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { useToast } from '@/hooks/use-toast';
 import type { Manager } from '@/types';
-import { useRouter } from 'next/navigation';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { cn } from '@/lib/utils';
+import { useRouter, useSearchParams } from 'next/navigation';
 
 const managerFormSchema = z.object({
   name: z.string().min(1, 'Manager name is required.'),
@@ -43,6 +41,9 @@ export default function SettingsPage() {
   const [isManager, setIsManager] = useState(false);
   const { toast } = useToast();
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const view = searchParams.get('view') || 'profile';
+
 
   const managerForm = useForm<ManagerFormValues>({
     resolver: zodResolver(managerFormSchema),
@@ -67,11 +68,15 @@ export default function SettingsPage() {
     const managerEmail = localStorage.getItem('managerEmail');
     if (managerEmail) {
       setIsManager(true);
+      if (view === 'team') {
+        // Redirect manager away from team view
+        router.push('/dashboard/settings?view=profile');
+      }
     }
-  }, []);
+  }, [view, router]);
 
   useEffect(() => {
-    const schoolId = localStorage.getItem('schoolId');
+    const schoolId = user?.uid || localStorage.getItem('schoolId');
     if (schoolId) {
         const fetchSchoolProfile = async () => {
             const schoolDocRef = doc(db, 'schools', schoolId);
@@ -82,7 +87,7 @@ export default function SettingsPage() {
         }
         fetchSchoolProfile();
     }
-    if (user && !isManager) { // Only school admin should fetch managers
+    if (user && !isManager) { 
       setLoadingManagers(true);
       const q = query(collection(db, 'managers'), where('schoolId', '==', user.uid));
       const unsubscribe = onSnapshot(q, (querySnapshot) => {
@@ -156,62 +161,67 @@ export default function SettingsPage() {
   };
 
   const isLoading = loadingAuth || loadingManagers;
+  
+  const getTitle = () => {
+    if (view === 'team') return 'Team Management';
+    return 'Profile Settings';
+  }
+
+  const getDescription = () => {
+    if (view === 'team') return "Add or remove managers for your school.";
+    return "Update your school's public information."
+  }
 
   return (
     <div className="flex min-h-screen w-full flex-col bg-muted/40">
        <header className="sticky top-0 z-30 flex h-16 items-center gap-4 border-b bg-background px-4 md:px-6 justify-between">
            <div className="flex items-center gap-4">
-                <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => router.back()}>
+                <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => router.push('/dashboard')}>
                     <ArrowLeft className="h-4 w-4" />
                     <span className="sr-only">Back</span>
                 </Button>
                 <div>
-                    <h1 className="font-headline text-2xl font-bold md:text-3xl">Settings</h1>
-                    <p className="text-muted-foreground">Manage your school's settings and team members.</p>
+                    <h1 className="font-headline text-2xl font-bold md:text-3xl">{getTitle()}</h1>
+                    <p className="text-muted-foreground">{getDescription()}</p>
                 </div>
             </div>
       </header>
        <main className="flex-1 p-4 sm:px-6 sm:py-0 md:gap-8 md:p-6">
-       <Tabs defaultValue="profile" className="max-w-4xl mx-auto">
-        <TabsList className={cn("grid w-full", isManager ? "grid-cols-1" : "grid-cols-2")}>
-            <TabsTrigger value="profile">Profile</TabsTrigger>
-            {!isManager && <TabsTrigger value="team">Team Management</TabsTrigger>}
-        </TabsList>
-        <TabsContent value="profile">
-             <Card>
-                <CardHeader>
-                    <CardTitle>School Profile</CardTitle>
-                    <CardDescription>Update your school's public information.</CardDescription>
-                </CardHeader>
-                <CardContent>
-                    <Form {...profileForm}>
-                        <form onSubmit={profileForm.handleSubmit(onProfileSubmit)} className="space-y-4">
-                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                <FormField control={profileForm.control} name="name" render={({ field }) => (
-                                    <FormItem><FormLabel>School Name</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
-                                )} />
-                                 <FormField control={profileForm.control} name="email" render={({ field }) => (
-                                    <FormItem><FormLabel>Email Address</FormLabel><FormControl><Input type="email" {...field} /></FormControl><FormMessage /></FormItem>
-                                )} />
-                                 <FormField control={profileForm.control} name="phone" render={({ field }) => (
-                                    <FormItem><FormLabel>Phone Number</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
-                                )} />
-                                 <FormField control={profileForm.control} name="address" render={({ field }) => (
-                                    <FormItem><FormLabel>Address</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
-                                )} />
-                            </div>
-                            <Button type="submit" disabled={isSaving}>
-                                {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                                Save Changes
-                            </Button>
-                        </form>
-                    </Form>
-                </CardContent>
-             </Card>
-        </TabsContent>
-        {!isManager && (
-            <TabsContent value="team">
+        <div className="max-w-4xl mx-auto">
+            {view === 'profile' && (
                 <Card>
+                    <CardHeader>
+                        <CardTitle>School Profile</CardTitle>
+                        <CardDescription>Update your school's public information.</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        <Form {...profileForm}>
+                            <form onSubmit={profileForm.handleSubmit(onProfileSubmit)} className="space-y-4">
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <FormField control={profileForm.control} name="name" render={({ field }) => (
+                                        <FormItem><FormLabel>School Name</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                                    )} />
+                                    <FormField control={profileForm.control} name="email" render={({ field }) => (
+                                        <FormItem><FormLabel>Email Address</FormLabel><FormControl><Input type="email" {...field} /></FormControl><FormMessage /></FormItem>
+                                    )} />
+                                    <FormField control={profileForm.control} name="phone" render={({ field }) => (
+                                        <FormItem><FormLabel>Phone Number</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                                    )} />
+                                    <FormField control={profileForm.control} name="address" render={({ field }) => (
+                                        <FormItem><FormLabel>Address</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                                    )} />
+                                </div>
+                                <Button type="submit" disabled={isSaving}>
+                                    {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                                    Save Changes
+                                </Button>
+                            </form>
+                        </Form>
+                    </CardContent>
+                </Card>
+            )}
+            {view === 'team' && !isManager && (
+                 <Card>
                     <CardHeader>
                     <CardTitle>Team Management</CardTitle>
                     <CardDescription>Add or remove managers for your school.</CardDescription>
@@ -264,9 +274,8 @@ export default function SettingsPage() {
                         </div>
                     </CardContent>
                 </Card>
-            </TabsContent>
-        )}
-      </Tabs>
+            )}
+        </div>
        </main>
     </div>
   );
