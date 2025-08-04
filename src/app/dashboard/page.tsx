@@ -14,6 +14,7 @@ import Logo from '@/components/logo';
 import { useAuthState } from 'react-firebase-hooks/auth';
 import { auth, db } from '@/lib/firebase/config';
 import { collection, addDoc, onSnapshot, doc, updateDoc, deleteDoc, query, where } from 'firebase/firestore';
+import { ThemeToggle } from '@/components/theme-toggle';
 
 export default function DashboardPage() {
   const [user, loadingAuth] = useAuthState(auth);
@@ -102,6 +103,7 @@ export default function DashboardPage() {
       <header className="sticky top-0 z-30 flex h-16 items-center gap-4 border-b bg-background px-4 md:px-6">
         <Logo />
         <div className="ml-auto flex items-center gap-4">
+          <ThemeToggle />
           <UserNav />
         </div>
       </header>
