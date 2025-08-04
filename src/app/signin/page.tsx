@@ -123,6 +123,9 @@ export default function LoginPage() {
         localStorage.removeItem('managerEmail'); // Clear manager session
         localStorage.setItem('schoolId', res.user.uid);
         router.push('/dashboard');
+      } else {
+         // This block will be entered if `res` is undefined, which can happen on error.
+         // We'll let the useEffect handle the specific error message.
       }
     } catch (e) {
       console.error(e);
@@ -153,11 +156,33 @@ export default function LoginPage() {
 
   useEffect(() => {
     if (error) {
-      toast({
-        variant: 'destructive',
-        title: 'Error signing in',
-        description: error.message,
-      });
+       if (error.code === 'auth/invalid-credential' || error.code === 'auth/wrong-password' ) {
+         toast({
+            variant: 'destructive',
+            title: 'Invalid Credentials',
+            description: 'The email or password you entered is incorrect.',
+        });
+       } else if (error.code === 'auth/user-not-found') {
+          toast({
+            variant: 'destructive',
+            title: 'Account Not Found',
+            description: (
+              <span>
+                No account found for this email. Please{' '}
+                <Link href="/signup" className="underline font-bold">
+                  sign up
+                </Link>
+                .
+              </span>
+            ),
+          });
+       } else {
+          toast({
+            variant: 'destructive',
+            title: 'Error signing in',
+            description: 'An unexpected error occurred. Please try again.',
+          });
+       }
     }
   }, [error, toast]);
 
