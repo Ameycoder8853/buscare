@@ -90,6 +90,9 @@ export function UserNav() {
         <DropdownMenuSeparator />
         <DropdownMenuGroup>
             <DropdownMenuItem onSelect={() => router.push('/dashboard/settings')}>
+                Profile
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => router.push('/dashboard/settings')}>
                 Settings
             </DropdownMenuItem>
             <DropdownMenuItem>
