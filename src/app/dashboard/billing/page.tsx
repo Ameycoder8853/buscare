@@ -102,11 +102,11 @@ export default function BillingPage() {
 
     const handlePayment = (plan: typeof plans[number]) => {
         const schoolId = user?.uid;
-        if (!process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || !schoolId) {
+        if (!process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID === 'YOUR_KEY_ID' || !schoolId) {
             console.error("Razorpay Key ID or School ID is not set.");
             toast({
                 title: "Configuration Error",
-                description: "Payment gateway is not configured. Please contact support.",
+                description: "Payment gateway is not configured. Please add your Razorpay Key ID to the .env file.",
                 variant: "destructive"
             });
             return;
@@ -115,7 +115,7 @@ export default function BillingPage() {
         if (!plan.amount || !plan.planId) {
              toast({
                 title: "Configuration Error",
-                description: `Plan ID for ${plan.name} is not configured. Please contact support.`,
+                description: `Plan ID for ${plan.name} is not configured. Please add it to your .env file and restart the server.`,
                 variant: "destructive"
             });
             return;
@@ -126,6 +126,7 @@ export default function BillingPage() {
             name: "BusCare",
             description: `${plan.name} Subscription`,
             image: "https/logo.png",
+            subscription_id: undefined, // ensure this is not set for new subscriptions
             handler: async function (response: any) {
                 setIsLoading(true);
                 try {
