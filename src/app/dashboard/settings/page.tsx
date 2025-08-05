@@ -236,15 +236,15 @@ export default function SettingsPage() {
 
   return (
     <div className="flex min-h-screen w-full flex-col bg-muted/40">
-       <header className="sticky top-0 z-30 flex h-16 items-center gap-4 border-b bg-background px-4 md:px-6 justify-between">
+       <header className="sticky top-0 z-30 flex h-auto min-h-16 items-center gap-4 border-b bg-background px-4 md:px-6 justify-between flex-wrap py-2">
            <div className="flex items-center gap-4">
-                <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => router.push('/dashboard')}>
+                <Button variant="outline" size="icon" className="h-8 w-8 flex-shrink-0" onClick={() => router.push('/dashboard')}>
                     <ArrowLeft className="h-4 w-4" />
                     <span className="sr-only">Back</span>
                 </Button>
                 <div>
-                    <h1 className="font-headline text-2xl font-bold md:text-3xl">{getTitle()}</h1>
-                    <p className="text-muted-foreground">{getDescription()}</p>
+                    <h1 className="font-headline text-lg sm:text-2xl font-bold md:text-3xl">{getTitle()}</h1>
+                    <p className="text-xs sm:text-sm text-muted-foreground">{getDescription()}</p>
                 </div>
             </div>
       </header>
@@ -257,21 +257,21 @@ export default function SettingsPage() {
             ) : view === 'profile' && schoolProfile ? (
                 <Card>
                     <CardHeader>
-                        <div className="flex justify-between items-start">
+                        <div className="flex justify-between items-start flex-wrap gap-4">
                             <div className='flex items-center gap-4'>
-                                <div className='relative'>
-                                    <Avatar className="h-20 w-20">
+                                <div className='relative flex-shrink-0'>
+                                    <Avatar className="h-16 w-16 sm:h-20 sm:w-20">
                                         <AvatarImage src={profileForm.watch('photoURL')} alt="School Logo" />
                                         <AvatarFallback>{schoolProfile?.name?.charAt(0).toUpperCase()}</AvatarFallback>
                                     </Avatar>
                                      <input type="file" ref={fileInputRef} onChange={handleProfilePictureUpload} accept="image/*" className="hidden" />
-                                    <Button size="icon" className="absolute bottom-0 right-0 h-7 w-7 rounded-full" onClick={() => fileInputRef.current?.click()} disabled={isSaving}>
+                                    <Button size="icon" className="absolute bottom-0 right-0 h-6 w-6 sm:h-7 sm:w-7 rounded-full" onClick={() => fileInputRef.current?.click()} disabled={isSaving}>
                                         <Camera className="h-4 w-4" />
                                     </Button>
                                 </div>
                                 <div>
-                                    <CardTitle>School Profile</CardTitle>
-                                    <CardDescription>View and update your school's public information.</CardDescription>
+                                    <CardTitle className="text-xl sm:text-2xl">School Profile</CardTitle>
+                                    <CardDescription className="text-sm sm:text-base">View and update your school's public information.</CardDescription>
                                 </div>
                             </div>
                             {!isEditing && (
@@ -361,7 +361,7 @@ export default function SettingsPage() {
                             {managers.length > 0 ? (
                                 <ul className="space-y-2">
                                     {managers.map(manager => (
-                                        <li key={manager.id} className="flex items-center justify-between rounded-md border p-3">
+                                        <li key={manager.id} className="flex items-center justify-between rounded-md border p-3 flex-wrap">
                                         <div>
                                                 <p className="font-semibold">{manager.name}</p>
                                                 <p className="text-sm text-muted-foreground">{manager.email}</p>

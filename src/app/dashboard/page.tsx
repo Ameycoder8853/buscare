@@ -30,7 +30,7 @@ export default function DashboardPage() {
   const [editingBus, setEditingBus] = useState<Bus | null>(null);
   const { toast } = useToast();
   
-  const isProPlan = schoolProfile?.subscriptionStatus === 'active';
+  const isProPlan = schoolProfile?.plan?.startsWith('pro_') && schoolProfile?.subscriptionStatus === 'active';
   const busLimit = 2;
   const canAddBus = isProPlan || buses.length < busLimit;
 
@@ -153,7 +153,7 @@ export default function DashboardPage() {
         </div>
       </header>
       <main className="flex-1 p-4 sm:px-6 sm:py-0 md:gap-8 md:p-6">
-        <div className="flex items-center justify-between mb-6">
+        <div className="flex items-center justify-between mb-6 flex-wrap gap-4">
           <div>
             <h1 className="font-headline text-2xl font-bold md:text-3xl">Bus Fleet Dashboard</h1>
             <p className="text-muted-foreground">Manage and track your school buses.</p>
@@ -170,7 +170,7 @@ export default function DashboardPage() {
           </div>
         ) : (
           <Tabs value={filter} onValueChange={(value) => setFilter(value as 'all' | 'overdue')}>
-            <TabsList>
+            <TabsList className="grid w-full grid-cols-2">
               <TabsTrigger value="all">All Buses</TabsTrigger>
               <TabsTrigger value="overdue">Overdue Maintenance</TabsTrigger>
             </TabsList>
