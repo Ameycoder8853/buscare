@@ -57,9 +57,10 @@ interface BusFormProps {
   onOpenChange: (open: boolean) => void;
   onBusSave: (busData: Omit<Bus, 'id' | 'schoolId'>, busId?: string) => void;
   busToEdit?: Bus | null;
+  canAddBus: boolean;
 }
 
-export function BusForm({ open, onOpenChange, onBusSave, busToEdit }: BusFormProps) {
+export function BusForm({ open, onOpenChange, onBusSave, busToEdit, canAddBus }: BusFormProps) {
   const { toast } = useToast();
   const [isSaving, setIsSaving] = useState(false);
   const [studentNameInput, setStudentNameInput] = useState('');
@@ -170,6 +171,14 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit }: BusFormPro
 
 
   async function onSubmit(values: BusFormValues) {
+    if (!busToEdit && !canAddBus) {
+      toast({
+        variant: 'destructive',
+        title: 'Bus Limit Reached',
+        description: 'You cannot add another bus on the free plan. Please upgrade.',
+      });
+      return;
+    }
     setIsSaving(true);
     try {
       const aiInput = {

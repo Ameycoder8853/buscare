@@ -15,6 +15,8 @@ import { useAuthState } from 'react-firebase-hooks/auth';
 import { auth, db } from '@/lib/firebase/config';
 import { collection, addDoc, onSnapshot, doc, updateDoc, deleteDoc, query, where } from 'firebase/firestore';
 import { ThemeToggle } from '@/components/theme-toggle';
+import { useToast } from '@/hooks/use-toast';
+import Link from 'next/link';
 
 export default function DashboardPage() {
   const [user, loadingAuth] = useAuthState(auth);
@@ -23,6 +25,11 @@ export default function DashboardPage() {
   const [filter, setFilter] = useState<'all' | 'overdue'>('all');
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingBus, setEditingBus] = useState<Bus | null>(null);
+  const { toast } = useToast();
+
+  const isFreePlan = true; // This will be dynamic based on user subscription
+  const busLimit = 2;
+  const canAddBus = !isFreePlan || buses.length < busLimit;
 
   useEffect(() => {
     const schoolId = localStorage.getItem('schoolId');
@@ -69,6 +76,22 @@ export default function DashboardPage() {
   };
   
   const handleAddNewBus = () => {
+     if (!canAddBus) {
+      toast({
+        title: 'Bus Limit Reached',
+        description: (
+          <p>
+            You've reached the {busLimit}-bus limit for the free plan. Please{' '}
+            <Link href="/dashboard/billing" className="font-bold text-primary underline">
+              upgrade your plan
+            </Link>{' '}
+            to add more buses.
+          </p>
+        ),
+        variant: 'destructive',
+      });
+      return;
+    }
     setEditingBus(null);
     setIsFormOpen(true);
   };
@@ -81,6 +104,10 @@ export default function DashboardPage() {
       const busRef = doc(db, 'buses', busId);
       await updateDoc(busRef, busData);
     } else { // New bus
+       if (!canAddBus) {
+        console.error("Attempted to add bus beyond limit.");
+        return; // Security check
+      }
       await addDoc(collection(db, 'buses'), { ...busData, schoolId: schoolId });
     }
   };
@@ -122,7 +149,7 @@ export default function DashboardPage() {
             <h1 className="font-headline text-2xl font-bold md:text-3xl">Bus Fleet Dashboard</h1>
             <p className="text-muted-foreground">Manage and track your school buses.</p>
           </div>
-          <Button onClick={handleAddNewBus} className="gap-1">
+          <Button onClick={handleAddNewBus} className="gap-1" disabled={!canAddBus}>
             <PlusCircle className="h-4 w-4" />
             <span>Add Bus</span>
           </Button>
@@ -188,6 +215,7 @@ export default function DashboardPage() {
         onOpenChange={setIsFormOpen}
         onBusSave={handleBusSave}
         busToEdit={editingBus}
+        canAddBus={canAddBus}
       />
     </div>
   );
