@@ -112,7 +112,7 @@ export default function BillingPage() {
             return;
         }
         
-        if (!plan.amount || !plan.planId) {
+        if (!plan.amount || !plan.planId || plan.planId.includes('YOUR_')) {
              toast({
                 title: "Configuration Error",
                 description: `Plan ID for ${plan.name} is not configured. Please add it to your .env file and restart the server.`,
