@@ -5,14 +5,17 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import Logo from "@/components/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, LayoutDashboard } from "lucide-react";
 import { useScroll, motion, useMotionValueEvent } from "framer-motion";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
+import { useAuthState } from "react-firebase-hooks/auth";
+import { auth } from "@/lib/firebase/config";
 
 export function Navbar() {
   const { scrollY } = useScroll();
   const [hidden, setHidden] = useState(false);
+  const [user] = useAuthState(auth);
 
   useMotionValueEvent(scrollY, "change", (latest) => {
     const previous = scrollY.getPrevious();
@@ -37,14 +40,25 @@ export function Navbar() {
         <Logo />
         <div className="flex items-center gap-2 sm:gap-4">
           <ThemeToggle />
-          <Button asChild variant="ghost" className="hidden sm:inline-flex">
-            <Link href="/signin">Sign In</Link>
-          </Button>
-          <Button asChild>
-            <Link href="/signup">
-              Get Started <ArrowRight className="ml-2 h-4 w-4 hidden sm:inline" />
-            </Link>
-          </Button>
+          {user ? (
+             <Button asChild>
+                <Link href="/dashboard">
+                  <LayoutDashboard className="mr-2 h-4 w-4" />
+                  Dashboard
+                </Link>
+              </Button>
+          ) : (
+            <>
+                <Button asChild variant="ghost" className="hidden sm:inline-flex">
+                    <Link href="/signin">Sign In</Link>
+                </Button>
+                <Button asChild>
+                    <Link href="/signup">
+                    Get Started <ArrowRight className="ml-2 h-4 w-4 hidden sm:inline" />
+                    </Link>
+                </Button>
+            </>
+          )}
         </div>
       </div>
     </motion.nav>
