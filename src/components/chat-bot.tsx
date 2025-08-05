@@ -171,7 +171,7 @@ export function ChatBot() {
                         }
                         }}
                         placeholder="Ask about your fleet..."
-                        className="flex-1 resize-none rounded-full text-center p-2"
+                        className="flex-1 resize-none rounded-full p-2"
                         minRows={1}
                         maxRows={4}
                     />
