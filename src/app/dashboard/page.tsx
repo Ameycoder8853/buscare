@@ -4,7 +4,7 @@
 import { useState, useMemo, useEffect } from 'react';
 import { isPast } from 'date-fns';
 import { PlusCircle, Loader2 } from 'lucide-react';
-import type { Bus } from '@/types';
+import type { Bus, SchoolProfile } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { UserNav } from '@/components/user-nav';
@@ -13,58 +13,62 @@ import { BusForm } from '@/components/bus-form';
 import Logo from '@/components/logo';
 import { useAuthState } from 'react-firebase-hooks/auth';
 import { auth, db } from '@/lib/firebase/config';
-import { collection, addDoc, onSnapshot, doc, updateDoc, deleteDoc, query, where } from 'firebase/firestore';
+import { collection, addDoc, onSnapshot, doc, updateDoc, deleteDoc, query, where, writeBatch } from 'firebase/firestore';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
+import { checkAndUpdateBusStatuses } from '@/lib/actions';
+
 
 export default function DashboardPage() {
   const [user, loadingAuth] = useAuthState(auth);
   const [buses, setBuses] = useState<Bus[]>([]);
-  const [loadingBuses, setLoadingBuses] = useState(true);
+  const [schoolProfile, setSchoolProfile] = useState<SchoolProfile | null>(null);
+  const [loadingData, setLoadingData] = useState(true);
   const [filter, setFilter] = useState<'all' | 'overdue'>('all');
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingBus, setEditingBus] = useState<Bus | null>(null);
   const { toast } = useToast();
-
-  const isFreePlan = true; // This will be dynamic based on user subscription
+  
+  const isProPlan = schoolProfile?.subscriptionStatus === 'active';
   const busLimit = 2;
-  const canAddBus = !isFreePlan || buses.length < busLimit;
+  const canAddBus = isProPlan || buses.length < busLimit;
 
   useEffect(() => {
-    const schoolId = localStorage.getItem('schoolId');
+    const schoolId = localStorage.getItem('schoolId') || user?.uid;
     if (schoolId) {
-      setLoadingBuses(true);
+      setLoadingData(true);
+      
+      // Check and update bus statuses on load
+      checkAndUpdateBusStatuses({ schoolId }).catch(console.error);
+
+      const schoolUnsubscribe = onSnapshot(doc(db, 'schools', schoolId), (doc) => {
+        if (doc.exists()) {
+          setSchoolProfile({ id: doc.id, ...doc.data() } as SchoolProfile);
+        }
+      });
+      
       const q = query(collection(db, 'buses'), where('schoolId', '==', schoolId));
-      const unsubscribe = onSnapshot(q, (querySnapshot) => {
+      const busesUnsubscribe = onSnapshot(q, (querySnapshot) => {
         const busesData: Bus[] = [];
         querySnapshot.forEach((doc) => {
           busesData.push({ id: doc.id, ...doc.data() } as Bus);
         });
         setBuses(busesData);
-        setLoadingBuses(false);
+        setLoadingData(false);
       }, (error) => {
         console.error("Error fetching buses:", error);
-        setLoadingBuses(false);
+        setLoadingData(false);
       });
 
-      return () => unsubscribe();
-    } else if (user) { // Fallback for initial load
-       const q = query(collection(db, 'buses'), where('schoolId', '==', user.uid));
-       const unsubscribe = onSnapshot(q, (querySnapshot) => {
-        const busesData: Bus[] = [];
-        querySnapshot.forEach((doc) => {
-          busesData.push({ id: doc.id, ...doc.data() } as Bus);
-        });
-        setBuses(busesData);
-        setLoadingBuses(false);
-      }, (error) => {
-        console.error("Error fetching buses:", error);
-        setLoadingBuses(false);
-      });
-      return () => unsubscribe();
+      return () => {
+        schoolUnsubscribe();
+        busesUnsubscribe();
+      };
+    } else if (!loadingAuth) {
+      setLoadingData(false);
     }
-  }, [user]);
+  }, [user, loadingAuth]);
 
   const handleEditBus = (bus: Bus) => {
     setEditingBus(bus);
@@ -100,6 +104,11 @@ export default function DashboardPage() {
     const schoolId = localStorage.getItem('schoolId') || user?.uid;
     if (!schoolId) return;
     
+    const busWithStatus = {
+      ...busData,
+      status: 'active' as const // New buses are always active
+    };
+
     if (busId) { // Existing bus
       const busRef = doc(db, 'buses', busId);
       await updateDoc(busRef, busData);
@@ -108,7 +117,7 @@ export default function DashboardPage() {
         console.error("Attempted to add bus beyond limit.");
         return; // Security check
       }
-      await addDoc(collection(db, 'buses'), { ...busData, schoolId: schoolId });
+      await addDoc(collection(db, 'buses'), { ...busWithStatus, schoolId: schoolId });
     }
   };
 
@@ -132,7 +141,7 @@ export default function DashboardPage() {
     return buses;
   }, [buses, filter]);
   
-  const isLoading = loadingAuth || loadingBuses;
+  const isLoading = loadingAuth || loadingData;
 
   return (
     <div className="flex min-h-screen w-full flex-col bg-muted/40">
@@ -215,8 +224,7 @@ export default function DashboardPage() {
         onOpenChange={setIsFormOpen}
         onBusSave={handleBusSave}
         busToEdit={editingBus}
-        canAddBus={canAddBus}
-        isFreePlan={isFreePlan}
+        isProPlan={!!isProPlan}
       />
     </div>
   );

@@ -11,6 +11,10 @@ import { chat, ChatInput } from '@/ai/flows/chat';
 import { cn } from '@/lib/utils';
 import { motion, AnimatePresence } from 'framer-motion';
 import Link from 'next/link';
+import { useAuthState } from 'react-firebase-hooks/auth';
+import { auth, db } from '@/lib/firebase/config';
+import { doc, onSnapshot } from 'firebase/firestore';
+import type { SchoolProfile } from '@/types';
 
 interface Message {
   role: 'user' | 'model';
@@ -23,10 +27,22 @@ export function ChatBot() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
-  
-  // In a real app, this would come from a subscription check.
-  // For now, we'll assume the user is on the free plan.
-  const isFreePlan = true; 
+  const [user] = useAuthState(auth);
+  const [schoolProfile, setSchoolProfile] = useState<SchoolProfile | null>(null);
+
+  useEffect(() => {
+    if (user) {
+      const schoolId = localStorage.getItem('schoolId') || user.uid;
+      const unsub = onSnapshot(doc(db, "schools", schoolId), (doc) => {
+        if (doc.exists()) {
+          setSchoolProfile(doc.data() as SchoolProfile);
+        }
+      });
+      return () => unsub();
+    }
+  }, [user]);
+
+  const isProPlan = schoolProfile?.subscriptionStatus === 'active';
 
   const handleSend = async () => {
     if (!input.trim() || isLoading) return;
@@ -36,7 +52,7 @@ export function ChatBot() {
     setInput('');
     setIsLoading(true);
 
-    if (isFreePlan) {
+    if (!isProPlan) {
         const modelMessage: Message = { role: 'model', content: "The BusCare Assistant is a premium feature. To unlock the power of our AI chatbot and get instant answers about your fleet, please [upgrade your plan](/dashboard/billing)." };
         setMessages((prev) => [...prev, modelMessage]);
         setIsLoading(false);
@@ -192,7 +208,7 @@ export function ChatBot() {
                         }
                         }}
                         placeholder="Ask about your fleet..."
-                        className="flex-1 resize-none rounded-full p-2 text-start"
+                        className="flex-1 resize-none rounded-full p-2 text-start text-center"
                         minRows={1}
                         maxRows={4}
                     />

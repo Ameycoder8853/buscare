@@ -24,6 +24,7 @@ export interface Manager {
 }
 
 export interface SchoolProfile {
+    id: string;
     name: string;
     email: string;
     phone: string;
@@ -34,6 +35,12 @@ export interface SchoolProfile {
     principalName: string;
     principalPhoneNumber: string;
     photoURL?: string;
+
+    // Subscription details
+    plan?: 'free' | 'pro_monthly' | 'pro_yearly';
+    subscriptionId?: string;
+    subscriptionStatus?: 'active' | 'cancelled' | 'expired';
+    subscriptionEndDate?: string; // ISO String
 }
 
 export interface Bus {
@@ -56,4 +63,5 @@ export interface Bus {
   maintenanceSchedule: MaintenanceTask[];
   students: Student[];
   busStops: string[];
+  status: 'active' | 'disabled';
 }
