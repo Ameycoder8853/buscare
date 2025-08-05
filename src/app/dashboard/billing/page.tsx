@@ -3,8 +3,10 @@
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { ArrowLeft, CheckCircle, Star } from 'lucide-react';
+import { ArrowLeft, CheckCircle } from 'lucide-react';
 import { useRouter } from 'next/navigation';
+import { useEffect } from 'react';
+import { useToast } from '@/hooks/use-toast';
 
 const plans = [
   {
@@ -32,6 +34,8 @@ const plans = [
       'Priority Support',
     ],
     isPopular: true,
+    planId: 'plan_monthly_placeholder', // IMPORTANT: Replace with your actual Razorpay Plan ID
+    amount: 200000, // Amount in paise
   },
   {
     name: 'Pro Yearly',
@@ -45,11 +49,90 @@ const plans = [
         'Team Management',
         'Priority Support',
     ],
+    planId: 'plan_yearly_placeholder', // IMPORTANT: Replace with your actual Razorpay Plan ID
+    amount: 2000000, // Amount in paise
   },
 ];
 
+declare global {
+    interface Window {
+        Razorpay: any;
+    }
+}
+
 export default function BillingPage() {
     const router = useRouter();
+    const { toast } = useToast();
+
+    useEffect(() => {
+        const script = document.createElement('script');
+        script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+        script.async = true;
+        document.body.appendChild(script);
+
+        return () => {
+            document.body.removeChild(script);
+        }
+    }, []);
+
+    const handlePayment = (plan: typeof plans[number]) => {
+        if (!process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID) {
+            console.error("Razorpay Key ID is not set.");
+            toast({
+                title: "Configuration Error",
+                description: "Payment gateway is not configured. Please contact support.",
+                variant: "destructive"
+            });
+            return;
+        }
+        
+        if (plan.isCurrent || !plan.amount || !plan.planId) return;
+
+        const options = {
+            key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
+            amount: plan.amount,
+            currency: "INR",
+            name: "BusCare",
+            description: `${plan.name} Subscription`,
+            image: "https/logo.png", // You can host a logo and link it here
+            plan_id: plan.planId,
+            handler: function (response: any) {
+                // This function is called after a successful payment.
+                // You would typically verify the payment on your backend here.
+                console.log('Payment Response:', response);
+                toast({
+                    title: "Payment Successful!",
+                    description: `Welcome to the ${plan.name} plan.`,
+                });
+                // Here you would update the user's subscription status in your database.
+            },
+            prefill: {
+                // You can prefill customer details here if they are logged in
+                // name: "Test User",
+                // email: "test.user@example.com",
+                // contact: "9999999999"
+            },
+            notes: {
+                address: "BusCare Corporate Office"
+            },
+            theme: {
+                color: "#33A6B8" // Matches your primary color
+            }
+        };
+        
+        const rzp = new window.Razorpay(options);
+        rzp.open();
+
+        rzp.on('payment.failed', function (response: any) {
+             toast({
+                title: "Payment Failed",
+                description: `Error: ${response.error.description}`,
+                variant: "destructive"
+            });
+        });
+    }
+
+
   return (
     <div className="flex min-h-screen w-full flex-col bg-muted/40">
         <header className="sticky top-0 z-30 flex h-16 items-center gap-4 border-b bg-background px-4 md:px-6 justify-between">
@@ -93,7 +176,7 @@ export default function BillingPage() {
                                     ))}
                                 </ul>
                             </div>
-                             <Button className="w-full mt-6" disabled={plan.isCurrent}>
+                             <Button className="w-full mt-6" disabled={plan.isCurrent} onClick={() => handlePayment(plan)}>
                                 {plan.isCurrent ? 'Current Plan' : 'Choose Plan'}
                             </Button>
                         </CardContent>
