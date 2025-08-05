@@ -171,11 +171,11 @@ export function ChatBot() {
                         }
                         }}
                         placeholder="Ask about your fleet..."
-                        className="flex-1 resize-none"
+                        className="flex-1 resize-none text-center rounded-full"
                         minRows={2}
                         maxRows={5}
                     />
-                    <Button onClick={handleSend} disabled={isLoading || !input.trim()} size="icon" className="flex-shrink-0">
+                    <Button onClick={handleSend} disabled={isLoading || !input.trim()} size="icon" className="flex-shrink-0 rounded-full">
                         <Send className="h-4 w-4" />
                         <span className="sr-only">Send</span>
                     </Button>
