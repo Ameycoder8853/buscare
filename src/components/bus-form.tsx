@@ -309,10 +309,10 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit }: BusFormPro
                 </FormItem>
               )} />
               <FormField control={form.control} name="mileage" render={({ field }) => (
-                <FormItem><FormLabel>Mileage</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>
+                <FormItem><FormLabel>Mileage (km)</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>
               )} />
               <FormField control={form.control} name="averageDailyMileage" render={({ field }) => (
-                <FormItem><FormLabel>Avg. Daily Mileage</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>
+                <FormItem><FormLabel>Avg. Daily Mileage (km)</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>
               )} />
             </div>
 

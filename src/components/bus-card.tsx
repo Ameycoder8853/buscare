@@ -67,7 +67,7 @@ export function BusCard({ bus, onEdit, onDelete, onTaskToggle, viewMode = 'schoo
             <Users className="h-4 w-4" /> <span className="text-foreground">{bus.capacity} Seats</span>
           </div>
           <div className="flex items-center gap-2 text-muted-foreground">
-            <BusFront className="h-4 w-4" /> <span className="text-foreground">{bus.mileage.toLocaleString()} mi</span>
+            <BusFront className="h-4 w-4" /> <span className="text-foreground">{bus.mileage.toLocaleString()} km</span>
           </div>
           <div className="flex items-center gap-2 text-muted-foreground capitalize">
             <Thermometer className="h-4 w-4" /> <span className="text-foreground">{bus.engineType}</span>

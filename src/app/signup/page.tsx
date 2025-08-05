@@ -120,11 +120,11 @@ export default function RegisterPage() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-2 md:col-span-2">
                         <Label htmlFor="school-name">School Name</Label>
-                        <Input id="school-name" placeholder="Springfield Elementary" required value={schoolName} onChange={e => setSchoolName(e.target.value)} />
+                        <Input id="school-name" placeholder="Delhi Public School" required value={schoolName} onChange={e => setSchoolName(e.target.value)} />
                     </div>
                     <div className="space-y-2">
                         <Label htmlFor="email">Email</Label>
-                        <Input id="email" type="email" placeholder="principal@springfield.edu" required value={email} onChange={e => setEmail(e.target.value)} />
+                        <Input id="email" type="email" placeholder="principal@example.com" required value={email} onChange={e => setEmail(e.target.value)} />
                     </div>
                     <div className="space-y-2">
                         <Label htmlFor="password">Password</Label>
@@ -132,31 +132,31 @@ export default function RegisterPage() {
                     </div>
                      <div className="space-y-2 md:col-span-2">
                         <Label htmlFor="address">Address</Label>
-                        <Input id="address" placeholder="123 Education Lane" required value={address} onChange={e => setAddress(e.target.value)} />
+                        <Input id="address" placeholder="123, MG Road" required value={address} onChange={e => setAddress(e.target.value)} />
                     </div>
                      <div className="space-y-2">
                         <Label htmlFor="city">City</Label>
-                        <Input id="city" placeholder="Springfield" required value={city} onChange={e => setCity(e.target.value)} />
+                        <Input id="city" placeholder="Bengaluru" required value={city} onChange={e => setCity(e.target.value)} />
                     </div>
                      <div className="space-y-2">
                         <Label htmlFor="pincode">Pincode</Label>
-                        <Input id="pincode" placeholder="12345" required value={pincode} onChange={e => setPincode(e.target.value)} />
+                        <Input id="pincode" placeholder="560001" required value={pincode} onChange={e => setPincode(e.target.value)} />
                     </div>
                     <div className="space-y-2 md:col-span-2">
                         <Label htmlFor="district">District</Label>
-                        <Input id="district" placeholder="Springfield County" required value={district} onChange={e => setDistrict(e.target.value)} />
+                        <Input id="district" placeholder="Bengaluru Urban" required value={district} onChange={e => setDistrict(e.target.value)} />
                     </div>
                     <div className="space-y-2">
                         <Label htmlFor="principal-name">Principal's Name</Label>
-                        <Input id="principal-name" placeholder="Seymour Skinner" required value={principalName} onChange={e => setPrincipalName(e.target.value)} />
+                        <Input id="principal-name" placeholder="Anjali Sharma" required value={principalName} onChange={e => setPrincipalName(e.target.value)} />
                     </div>
                     <div className="space-y-2">
                         <Label htmlFor="principal-phone">Principal's Phone</Label>
-                        <Input id="principal-phone" type="tel" placeholder="(123) 456-7890" required value={principalPhoneNumber} onChange={e => setPrincipalPhoneNumber(e.target.value)} />
+                        <Input id="principal-phone" type="tel" placeholder="9876543210" required value={principalPhoneNumber} onChange={e => setPrincipalPhoneNumber(e.target.value)} />
                     </div>
                      <div className="space-y-2 md:col-span-2">
                         <Label htmlFor="phone">School Phone Number</Label>
-                        <Input id="phone" type="tel" placeholder="(123) 555-0123" required value={phone} onChange={e => setPhone(e.target.value)} />
+                        <Input id="phone" type="tel" placeholder="080-12345678" required value={phone} onChange={e => setPhone(e.target.value)} />
                     </div>
                 </div>
               </div>

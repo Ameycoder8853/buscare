@@ -23,8 +23,8 @@ const GenerateMaintenanceScheduleInputSchema = z.object({
   tireCondition: z.string().describe('The current condition of the tires (e.g., new, good, worn).'),
   insuranceExpiry: z.string().describe('The expiration date of the bus insurance policy (YYYY-MM-DD).'),
   inspectionCertificateExpiry: z.string().describe('The expiration date of the bus inspection certificate (YYYY-MM-DD).'),
-  mileage: z.number().describe('The current mileage of the bus.'),
-  averageDailyMileage: z.number().describe('The average daily mileage of the bus.'),
+  mileage: z.number().describe('The current mileage of the bus in kilometers.'),
+  averageDailyMileage: z.number().describe('The average daily mileage of the bus in kilometers.'),
 });
 export type GenerateMaintenanceScheduleInput = z.infer<typeof GenerateMaintenanceScheduleInputSchema>;
 
@@ -63,8 +63,8 @@ const generateMaintenanceSchedulePrompt = ai.definePrompt({
   Tire Condition: {{{tireCondition}}}
   Insurance Expiry: {{{insuranceExpiry}}}
   Inspection Certificate Expiry: {{{inspectionCertificateExpiry}}}
-  Mileage: {{{mileage}}}
-  Average Daily Mileage: {{{averageDailyMileage}}}
+  Mileage (km): {{{mileage}}}
+  Average Daily Mileage (km): {{{averageDailyMileage}}}
 
   Please provide the maintenance schedule in a structured format, including the task, due date (YYYY-MM-DD), and priority (high, medium, low).
   Tasks include oil changes (every 6 months), tire rotation (every 6 months), insurance renewal (before expiry), inspection renewal (before expiry) and other common bus maintenance tasks.

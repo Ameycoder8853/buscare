@@ -47,8 +47,8 @@ export interface Bus {
   capacity: number;
   model: string;
   engineType: 'diesel' | 'gasoline' | 'electric';
-  mileage: number;
-  averageDailyMileage: number;
+  mileage: number; // in kilometers
+  averageDailyMileage: number; // in kilometers
   lastOilChange: string; // YYYYY-MM-DD
   tireCondition: 'new' | 'good' | 'worn';
   insuranceExpiry: string; // YYYY-MM-DD

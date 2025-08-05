@@ -71,7 +71,7 @@ const testimonials = [
   {
     quote: "BusCare has revolutionized how we manage our fleet. The AI maintenance alerts are a lifesaver.",
     author: "Mr. Sharma",
-    role: "Principal, Springfield School",
+    role: "Principal, Delhi Public School",
   },
   {
     quote: "As a transport manager, I can finally sleep at night. Knowing all our buses are tracked and maintained is priceless.",
