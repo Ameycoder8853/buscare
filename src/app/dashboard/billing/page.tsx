@@ -123,7 +123,6 @@ export default function BillingPage() {
 
         const options = {
             key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
-            subscription_id: schoolProfile?.subscriptionId,
             name: "BusCare",
             description: `${plan.name} Subscription`,
             image: "https/logo.png",
@@ -242,7 +241,7 @@ export default function BillingPage() {
                                         ))}
                                     </ul>
                                 </div>
-                                <Button className="w-full mt-6" disabled={isCurrent || isLoading} onClick={() => handlePayment(plan)}>
+                                <Button className="w-full mt-6" disabled={isCurrent || isLoading} onClick={() => plan.planId && handlePayment(plan)}>
                                     {isLoading && <Loader2 className="animate-spin" />}
                                     {isCurrent ? 'Current Plan' : plan.planType === 'free' ? 'Downgrade' : 'Choose Plan'}
                                 </Button>
