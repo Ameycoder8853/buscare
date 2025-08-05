@@ -103,7 +103,7 @@ export function UserNav() {
                 Team Management
             </DropdownMenuItem>
            )}
-            <DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => router.push('/dashboard/billing')}>
                 Billing
             </DropdownMenuItem>
         </DropdownMenuGroup>

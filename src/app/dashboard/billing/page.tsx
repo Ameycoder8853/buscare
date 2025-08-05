@@ -1,0 +1,107 @@
+
+'use client';
+
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { ArrowLeft, CheckCircle, Star } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+
+const plans = [
+  {
+    name: 'Free',
+    price: '₹0',
+    period: 'Forever',
+    description: 'For schools just getting started.',
+    features: [
+      'Manage up to 2 buses',
+      'Basic Maintenance Tracking',
+      'Driver & Parent Access',
+    ],
+    isCurrent: true,
+  },
+  {
+    name: 'Pro Monthly',
+    price: '₹2000',
+    period: '/ month',
+    description: 'For growing schools that need more power.',
+    features: [
+      'Unlimited buses',
+      'AI Maintenance Schedule Generation',
+      'AI-Powered Chatbot Assistant',
+      'Team Management',
+      'Priority Support',
+    ],
+    isPopular: true,
+  },
+  {
+    name: 'Pro Yearly',
+    price: '₹20,000',
+    period: '/ year',
+    description: 'For established schools saving on a yearly plan.',
+    features: [
+        'Unlimited buses',
+        'AI Maintenance Schedule Generation',
+        'AI-Powered Chatbot Assistant',
+        'Team Management',
+        'Priority Support',
+    ],
+  },
+];
+
+export default function BillingPage() {
+    const router = useRouter();
+  return (
+    <div className="flex min-h-screen w-full flex-col bg-muted/40">
+        <header className="sticky top-0 z-30 flex h-16 items-center gap-4 border-b bg-background px-4 md:px-6 justify-between">
+           <div className="flex items-center gap-4">
+                <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => router.push('/dashboard')}>
+                    <ArrowLeft className="h-4 w-4" />
+                    <span className="sr-only">Back</span>
+                </Button>
+                <div>
+                    <h1 className="font-headline text-2xl font-bold md:text-3xl">Billing & Plans</h1>
+                    <p className="text-muted-foreground">Manage your subscription and billing details.</p>
+                </div>
+            </div>
+      </header>
+       <main className="flex-1 p-4 sm:px-6 sm:py-0 md:gap-8 md:p-6">
+        <div className="max-w-5xl mx-auto py-8">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+                {plans.map((plan) => (
+                    <Card key={plan.name} className={`flex flex-col ${plan.isPopular ? 'border-primary shadow-lg' : ''}`}>
+                         {plan.isPopular && (
+                            <div className="bg-primary text-primary-foreground text-xs font-bold uppercase tracking-wider text-center py-1 rounded-t-lg">
+                                Most Popular
+                            </div>
+                        )}
+                        <CardHeader className="text-center">
+                            <CardTitle className="text-2xl font-headline">{plan.name}</CardTitle>
+                            <CardDescription>{plan.description}</CardDescription>
+                        </CardHeader>
+                        <CardContent className="flex-grow flex flex-col justify-between">
+                            <div>
+                                <div className="text-center mb-6">
+                                    <span className="text-4xl font-bold">{plan.price}</span>
+                                    <span className="text-muted-foreground">{plan.period}</span>
+                                </div>
+                                <ul className="space-y-3">
+                                    {plan.features.map((feature) => (
+                                        <li key={feature} className="flex items-center gap-2">
+                                            <CheckCircle className="h-5 w-5 text-green-500" />
+                                            <span>{feature}</span>
+                                        </li>
+                                    ))}
+                                </ul>
+                            </div>
+                             <Button className="w-full mt-6" disabled={plan.isCurrent}>
+                                {plan.isCurrent ? 'Current Plan' : 'Choose Plan'}
+                            </Button>
+                        </CardContent>
+                    </Card>
+                ))}
+            </div>
+        </div>
+       </main>
+    </div>
+  );
+}
