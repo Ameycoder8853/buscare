@@ -4,7 +4,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
-import { format, parseISO } from 'date-fns';
+import { format, parseISO, addMonths } from 'date-fns';
 import { CalendarIcon, Loader2, XIcon } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import type { Bus, MaintenanceTask, Student } from '@/types';
@@ -17,7 +17,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
-import { generateMaintenanceSchedule } from '@/ai/flows/generate-maintenance-schedule';
+import { generateMaintenanceSchedule, GenerateMaintenanceScheduleOutput } from '@/ai/flows/generate-maintenance-schedule';
 import { Badge } from './ui/badge';
 import { addDoc, collection } from 'firebase/firestore';
 import { db } from '@/lib/firebase/config';
@@ -58,9 +58,10 @@ interface BusFormProps {
   onBusSave: (busData: Omit<Bus, 'id' | 'schoolId'>, busId?: string) => void;
   busToEdit?: Bus | null;
   canAddBus: boolean;
+  isFreePlan: boolean;
 }
 
-export function BusForm({ open, onOpenChange, onBusSave, busToEdit, canAddBus }: BusFormProps) {
+export function BusForm({ open, onOpenChange, onBusSave, busToEdit, canAddBus, isFreePlan }: BusFormProps) {
   const { toast } = useToast();
   const [isSaving, setIsSaving] = useState(false);
   const [studentNameInput, setStudentNameInput] = useState('');
@@ -181,18 +182,37 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit, canAddBus }:
     }
     setIsSaving(true);
     try {
-      const aiInput = {
-        ...values,
-        lastOilChange: format(values.lastOilChange, 'yyyy-MM-dd'),
-        insuranceExpiry: format(values.insuranceExpiry, 'yyyy-MM-dd'),
-        inspectionCertificateExpiry: format(values.insuranceExpiry, 'yyyy-MM-dd'),
-        students: undefined, 
-        driverPassword: undefined,
-      };
+        let scheduleResult: GenerateMaintenanceScheduleOutput;
 
-      const result = await generateMaintenanceSchedule(aiInput as any);
+        if (isFreePlan) {
+            // Generate a basic, non-AI schedule for free plan users
+            const now = new Date();
+            scheduleResult = {
+                maintenanceSchedule: [
+                    { task: 'Oil Change', dueDate: format(addMonths(now, 6), 'yyyy-MM-dd'), priority: 'Medium' },
+                    { task: 'Tire Rotation', dueDate: format(addMonths(now, 6), 'yyyy-MM-dd'), priority: 'Medium' },
+                    { task: 'Insurance Renewal', dueDate: format(values.insuranceExpiry, 'yyyy-MM-dd'), priority: 'High' },
+                    { task: 'Inspection Renewal', dueDate: format(values.inspectionCertificateExpiry, 'yyyy-MM-dd'), priority: 'High' },
+                ]
+            };
+             toast({
+                title: 'Basic Schedule Generated',
+                description: 'Upgrade to a Pro plan for AI-powered maintenance scheduling.',
+            });
+        } else {
+            // Call the AI flow for pro plan users
+            const aiInput = {
+                ...values,
+                lastOilChange: format(values.lastOilChange, 'yyyy-MM-dd'),
+                insuranceExpiry: format(values.insuranceExpiry, 'yyyy-MM-dd'),
+                inspectionCertificateExpiry: format(values.inspectionCertificateExpiry, 'yyyy-MM-dd'),
+                students: undefined, 
+                driverPassword: undefined,
+            };
+            scheduleResult = await generateMaintenanceSchedule(aiInput as any);
+        }
       
-      const newMaintenanceSchedule: MaintenanceTask[] = result.maintenanceSchedule.map((task, index) => ({
+      const newMaintenanceSchedule: MaintenanceTask[] = scheduleResult.maintenanceSchedule.map((task, index) => ({
         id: `task-${Date.now()}-${index}`,
         task: task.task,
         dueDate: task.dueDate,

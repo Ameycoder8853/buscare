@@ -216,6 +216,7 @@ export default function DashboardPage() {
         onBusSave={handleBusSave}
         busToEdit={editingBus}
         canAddBus={canAddBus}
+        isFreePlan={isFreePlan}
       />
     </div>
   );
