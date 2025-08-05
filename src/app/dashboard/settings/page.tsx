@@ -233,6 +233,7 @@ export default function SettingsPage() {
   }
   
   const isLoading = loadingAuth || loadingData;
+  const photoURL = profileForm.watch('photoURL');
 
   return (
     <div className="flex min-h-screen w-full flex-col bg-muted/40">
@@ -261,7 +262,7 @@ export default function SettingsPage() {
                             <div className='flex items-center gap-4'>
                                 <div className='relative flex-shrink-0'>
                                     <Avatar className="h-16 w-16 sm:h-20 sm:w-20">
-                                        <AvatarImage src={profileForm.watch('photoURL')} alt="School Logo" />
+                                        {photoURL && <AvatarImage src={photoURL} alt="School Logo" />}
                                         <AvatarFallback>{schoolProfile?.name?.charAt(0).toUpperCase()}</AvatarFallback>
                                     </Avatar>
                                      <input type="file" ref={fileInputRef} onChange={handleProfilePictureUpload} accept="image/*" className="hidden" />

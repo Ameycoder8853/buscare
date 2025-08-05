@@ -79,7 +79,7 @@ export function UserNav() {
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" className="relative h-8 w-8 rounded-full">
           <Avatar className="h-9 w-9">
-            <AvatarImage src={photoURL} alt="User avatar" />
+            {photoURL && <AvatarImage src={photoURL} alt="User avatar" />}
             <AvatarFallback>{fallback}</AvatarFallback>
           </Avatar>
         </Button>
