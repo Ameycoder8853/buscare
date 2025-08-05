@@ -34,7 +34,7 @@ const plans = [
       'Priority Support',
     ],
     isPopular: true,
-    planId: 'plan_monthly_placeholder', // IMPORTANT: Replace with your actual Razorpay Plan ID
+    planId: process.env.NEXT_PUBLIC_RAZORPAY_PLAN_ID_MONTHLY,
     amount: 200000, // Amount in paise
   },
   {
@@ -49,7 +49,7 @@ const plans = [
         'Team Management',
         'Priority Support',
     ],
-    planId: 'plan_yearly_placeholder', // IMPORTANT: Replace with your actual Razorpay Plan ID
+    planId: process.env.NEXT_PUBLIC_RAZORPAY_PLAN_ID_YEARLY,
     amount: 2000000, // Amount in paise
   },
 ];
@@ -86,7 +86,14 @@ export default function BillingPage() {
             return;
         }
         
-        if (plan.isCurrent || !plan.amount || !plan.planId) return;
+        if (plan.isCurrent || !plan.amount || !plan.planId) {
+             toast({
+                title: "Configuration Error",
+                description: `Plan ID for ${plan.name} is not configured. Please contact support.`,
+                variant: "destructive"
+            });
+            return;
+        }
 
         const options = {
             key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
