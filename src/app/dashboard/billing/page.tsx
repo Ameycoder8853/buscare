@@ -81,7 +81,7 @@ export default function BillingPage() {
     useEffect(() => {
         const script = document.createElement('script');
         // The key is to load the subscriptions plugin with checkout.js
-        script.src = 'https://checkout.razorpay.com/v1/checkout.js?plugins[]=subscriptions';
+        script.src = 'https://checkout.razorpay.com/v1/checkout.js';
         script.async = true;
         document.body.appendChild(script);
 
@@ -320,5 +320,3 @@ export default function BillingPage() {
     </div>
   );
 }
-
-    
