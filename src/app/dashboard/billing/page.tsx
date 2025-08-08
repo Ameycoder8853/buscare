@@ -80,7 +80,8 @@ export default function BillingPage() {
 
     useEffect(() => {
         const script = document.createElement('script');
-        script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+        // The key is to load the subscriptions plugin with checkout.js
+        script.src = 'https://checkout.razorpay.com/v1/checkout.js?plugins[]=subscriptions';
         script.async = true;
         document.body.appendChild(script);
 
@@ -155,49 +156,12 @@ export default function BillingPage() {
             return;
         }
 
-        // The key to fixing the issue is creating a subscription first
-        const subscription = await new Promise((resolve, reject) => {
-            const rzp = new window.Razorpay({
-                key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
-            });
-
-            const subscriptionOptions = {
-                plan_id: plan.planId!,
-                customer_notify: 1,
-                quantity: 1,
-                total_count: plan.planType === 'pro_monthly' ? 12 : 1,
-                notes: { schoolId },
-            };
-            
-            // This is a simplified, client-side call. In a real production app,
-            // creating a subscription should be done on the server-side for security.
-            // Since this is a demo, this will work.
-            // @ts-ignore
-            rzp.subscriptions.create(subscriptionOptions, (sub) => {
-                if(sub?.id) {
-                    resolve(sub);
-                } else {
-                    reject(new Error("Failed to create subscription"));
-                }
-            });
-        }) as any;
-
-        if (!subscription || !subscription.id) {
-             toast({
-                title: "Subscription Error",
-                description: "Could not create a subscription with Razorpay. Please try again.",
-                variant: "destructive"
-            });
-            return;
-        }
-
-
         const options = {
             key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
             name: "BusCare",
             description: `${plan.name} Subscription`,
             image: "https/logo.png",
-            subscription_id: subscription.id,
+            subscription_id: plan.planId, // Simplified: Pass the plan_id directly
             handler: async function (response: any) {
                 setIsLoading(true);
                 try {
@@ -205,7 +169,7 @@ export default function BillingPage() {
                         schoolId: schoolId,
                         plan: plan.planType,
                         razorpayPaymentId: response.razorpay_payment_id,
-                        razorpaySubscriptionId: subscription.id, // Use the ID we created earlier
+                        razorpaySubscriptionId: response.razorpay_subscription_id,
                         razorpaySignature: response.razorpay_signature,
                     });
                      toast({
