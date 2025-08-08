@@ -153,15 +153,6 @@ export default function BillingPage() {
             });
             return;
         }
-
-        // Trial activation on modal open
-        updateSubscription({
-            schoolId: schoolId,
-            plan: plan.planType,
-            razorpayPaymentId: `trial_${Date.now()}`,
-            razorpaySubscriptionId: `trial_sub_${Date.now()}`,
-            razorpaySignature: 'trial_signature',
-        }).catch(err => console.error("Error starting trial:", err));
         
         const successHandler = async (response: any) => {
             setIsLoading(true);
@@ -194,6 +185,29 @@ export default function BillingPage() {
             description: `${plan.name} Subscription`,
             image: "https/logo.png",
             handler: successHandler,
+            modal: {
+                ondismiss: async function() {
+                    console.log('Checkout form closed');
+                     // Activate a trial if the user closes the modal without paying
+                    if (!schoolProfile?.plan?.startsWith('pro_')) {
+                        try {
+                            await updateSubscription({
+                                schoolId: schoolId,
+                                plan: plan.planType,
+                                razorpayPaymentId: `trial_${Date.now()}`,
+                                razorpaySubscriptionId: `trial_sub_${Date.now()}`,
+                                razorpaySignature: 'trial_signature',
+                            });
+                            toast({
+                                title: "Trial Activated!",
+                                description: `Enjoy the ${plan.name} plan features for a limited time.`,
+                            });
+                        } catch (err) {
+                            console.error("Error starting trial:", err)
+                        }
+                    }
+                }
+            },
             prefill: {
                 name: schoolProfile?.name,
                 email: schoolProfile?.email,
@@ -325,4 +339,5 @@ export default function BillingPage() {
 
 }
 
+    
     
