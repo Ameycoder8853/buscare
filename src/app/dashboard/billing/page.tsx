@@ -116,6 +116,9 @@ export default function BillingPage() {
             toast({ title: "Configuration Error", description: `The Plan ID for the ${plan.name} is missing.`, variant: "destructive" });
             return;
         }
+        
+        // Correctly parse the price string by removing '₹' and commas
+        const amountInPaise = parseInt(plan.price.replace('₹', '').replace(/,/g, ''), 10) * 100;
 
         const successHandler = async (response: any) => {
             setIsLoading(true);
@@ -142,6 +145,8 @@ export default function BillingPage() {
 
         const options = {
             key: razorpayKeyId,
+            amount: amountInPaise,
+            currency: 'INR',
             name: "BusCare",
             description: `BusCare ${plan.name} Subscription`,
             plan_id: plan.planId,
