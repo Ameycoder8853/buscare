@@ -80,7 +80,6 @@ export default function BillingPage() {
 
     useEffect(() => {
         const script = document.createElement('script');
-        // The key is to load the subscriptions plugin with checkout.js
         script.src = 'https://checkout.razorpay.com/v1/checkout.js';
         script.async = true;
         document.body.appendChild(script);
@@ -111,32 +110,6 @@ export default function BillingPage() {
 
         const razorpayKeyId = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID;
 
-        // "Jugaad" for test mode to bypass payment
-        if (razorpayKeyId && razorpayKeyId.startsWith('rzp_test_')) {
-            console.log("Test mode detected. Bypassing Razorpay payment.");
-            setIsLoading(true);
-            try {
-                await updateSubscription({
-                    schoolId: schoolId,
-                    plan: plan.planType,
-                    razorpayPaymentId: `dummy_test_payment_${Date.now()}`,
-                    razorpaySubscriptionId: `dummy_test_sub_${Date.now()}`,
-                    razorpaySignature: 'dummy_test_signature',
-                });
-                toast({
-                    title: "Test Plan Activated!",
-                    description: `You are now on the ${plan.name} plan for testing purposes.`,
-                });
-                router.push('/dashboard');
-            } catch (error) {
-                console.error("Error updating test subscription:", error);
-                toast({ title: "Update Failed", description: "Failed to activate test plan.", variant: "destructive" });
-            } finally {
-                setIsLoading(false);
-            }
-            return; // Stop execution here for test mode
-        }
-
         if (!razorpayKeyId || razorpayKeyId === 'YOUR_KEY_ID') {
             console.error("Razorpay Key ID or School ID is not set.");
             toast({
@@ -155,35 +128,39 @@ export default function BillingPage() {
             });
             return;
         }
+        
+        const isTestMode = razorpayKeyId.startsWith('rzp_test_');
+
+        const successHandler = async (response: any) => {
+            setIsLoading(true);
+            try {
+                await updateSubscription({
+                    schoolId: schoolId,
+                    plan: plan.planType,
+                    razorpayPaymentId: response.razorpay_payment_id,
+                    razorpaySubscriptionId: response.razorpay_subscription_id,
+                    razorpaySignature: response.razorpay_signature,
+                });
+                 toast({
+                    title: isTestMode ? "Test Plan Activated!" : "Payment Successful!",
+                    description: `Welcome to the ${plan.name} plan. Your dashboard has been updated.`,
+                });
+                router.push('/dashboard');
+            } catch (error) {
+                console.error("Error updating subscription:", error);
+                toast({ title: "Update Failed", description: "Your payment was successful but we failed to update your plan. Please contact support.", variant: "destructive" });
+            } finally {
+                setIsLoading(false);
+            }
+        };
 
         const options = {
             key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
             name: "BusCare",
             description: `${plan.name} Subscription`,
             image: "https/logo.png",
-            subscription_id: plan.planId, // Simplified: Pass the plan_id directly
-            handler: async function (response: any) {
-                setIsLoading(true);
-                try {
-                    await updateSubscription({
-                        schoolId: schoolId,
-                        plan: plan.planType,
-                        razorpayPaymentId: response.razorpay_payment_id,
-                        razorpaySubscriptionId: response.razorpay_subscription_id,
-                        razorpaySignature: response.razorpay_signature,
-                    });
-                     toast({
-                        title: "Payment Successful!",
-                        description: `Welcome to the ${plan.name} plan. Your dashboard has been updated.`,
-                    });
-                    router.push('/dashboard');
-                } catch (error) {
-                    console.error("Error updating subscription:", error);
-                    toast({ title: "Update Failed", description: "Your payment was successful but we failed to update your plan. Please contact support.", variant: "destructive" });
-                } finally {
-                    setIsLoading(false);
-                }
-            },
+            subscription_id: plan.planId,
+            handler: successHandler,
             prefill: {
                 name: schoolProfile?.name,
                 email: schoolProfile?.email,
@@ -208,6 +185,19 @@ export default function BillingPage() {
                 variant: "destructive"
             });
         });
+
+        if (isTestMode) {
+            console.log("Test mode detected. Simulating successful payment in 5 seconds.");
+            setTimeout(() => {
+                const dummyResponse = {
+                    razorpay_payment_id: `dummy_test_payment_${Date.now()}`,
+                    razorpay_subscription_id: `dummy_test_sub_${Date.now()}`,
+                    razorpay_signature: 'dummy_test_signature',
+                };
+                successHandler(dummyResponse);
+                rzp.close();
+            }, 5000);
+        }
     }
     
     const handleCancelSubscription = async () => {
