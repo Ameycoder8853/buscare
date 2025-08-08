@@ -135,7 +135,7 @@ export default function BillingPage() {
                     schoolId: schoolId,
                     plan: plan.planType,
                     razorpayPaymentId: response.razorpay_payment_id,
-                    razorpaySubscriptionId: response.razorpay_subscription_id,
+                    razorpaySubscriptionId: response.razorpay_subscription_id || `sub_${Date.now()}`, // Fallback for one-time payment
                     razorpaySignature: response.razorpay_signature,
                 });
                  toast({
@@ -153,10 +153,11 @@ export default function BillingPage() {
 
         const options = {
             key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
+            amount: plan.amount,
+            currency: 'INR',
             name: "BusCare",
             description: `${plan.name} Subscription`,
             image: "https/logo.png",
-            plan_id: plan.planId,
             handler: successHandler,
             prefill: {
                 name: schoolProfile?.name,
@@ -166,6 +167,7 @@ export default function BillingPage() {
             notes: {
                 address: "BusCare Corporate Office",
                 schoolId: schoolId,
+                planId: plan.planId,
             },
             theme: {
                 color: "#33A6B8"
@@ -221,13 +223,6 @@ export default function BillingPage() {
       </header>
        <main className="flex-1 p-4 sm:px-6 sm:py-0 md:gap-8 md:p-6">
         <div className="max-w-5xl mx-auto py-8">
-            <Alert className="mb-8 border-blue-500/50 text-blue-800 dark:text-blue-300">
-                <Info className="h-4 w-4 !text-blue-500" />
-                <AlertTitle className="text-blue-700 dark:text-blue-400 font-semibold">Please Note</AlertTitle>
-                <CardDescription className="text-blue-600 dark:text-blue-300/90">
-                To set up recurring payments, Razorpay and the RBI require an initial authorization of ₹1. This amount will be automatically refunded to your account within 5-7 business days. Your actual plan charges will begin from the next billing cycle.
-                </CardDescription>
-            </Alert>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
                 {plans.map((plan) => {
                     const isCurrent = plan.planType === currentPlan;
