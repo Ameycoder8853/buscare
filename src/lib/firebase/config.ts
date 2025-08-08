@@ -13,9 +13,9 @@ const firebaseConfig = {
   messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
 };
 
-// Add a check for the project ID to provide a better error message.
-if (!firebaseConfig.projectId) {
-    console.warn("Firebase project ID is not set in your environment variables. The application may not connect to Firebase correctly. Please check your .env file.");
+// Add a check for the project ID and API Key to provide a better error message.
+if (!firebaseConfig.projectId || !firebaseConfig.apiKey) {
+    console.warn("Firebase project ID or API Key is not set in your environment variables. The application may not connect to Firebase correctly. Please check your .env file and restart your server.");
 }
 
 
