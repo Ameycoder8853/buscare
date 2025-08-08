@@ -109,31 +109,6 @@ export default function BillingPage() {
 
         const razorpayKeyId = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID;
 
-        // Special handling for test mode to bypass actual payment
-        if (razorpayKeyId?.startsWith('rzp_test_')) {
-            setIsLoading(true);
-            try {
-                await updateSubscription({
-                    schoolId: schoolId,
-                    plan: plan.planType,
-                    razorpayPaymentId: `pay_test_${Math.random().toString(36).substring(7)}`,
-                    razorpaySubscriptionId: `sub_test_${Math.random().toString(36).substring(7)}`,
-                    razorpaySignature: 'test_signature',
-                });
-                toast({
-                    title: "Test Subscription Activated!",
-                    description: `You are now on the ${plan.name} plan for testing purposes.`,
-                });
-                router.push('/dashboard');
-            } catch (error) {
-                console.error("Error updating test subscription:", error);
-                toast({ title: "Test Update Failed", description: "Could not activate test subscription.", variant: "destructive" });
-            } finally {
-                setIsLoading(false);
-            }
-            return;
-        }
-
         if (!razorpayKeyId || razorpayKeyId === 'YOUR_KEY_ID') {
             console.error("Razorpay Key ID or School ID is not set.");
             toast({
