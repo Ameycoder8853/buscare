@@ -214,7 +214,14 @@ export default function LoginPage() {
               </span>
             ),
           });
-       } else {
+       } else if (authError.code === 'auth/network-request-failed') {
+          toast({
+              variant: 'destructive',
+              title: 'Network Error',
+              description: 'Could not connect to Firebase. Please ensure your Firebase API keys in the .env file are correct and try again.',
+          });
+       }
+       else {
           toast({
             variant: 'destructive',
             title: 'Error signing in',
@@ -330,3 +337,5 @@ export default function LoginPage() {
     </div>
   );
 }
+
+    
