@@ -142,7 +142,7 @@ export default function BillingPage() {
 
         const options = {
             key: razorpayKeyId,
-            subscription_id: plan.planId, // This must be `subscription_id` even when passing a `plan_id`
+            subscription_id: plan.planId, // This must be `subscription_id` and the value must be the `plan_id`
             name: "BusCare",
             description: `BusCare ${plan.name} Subscription`,
             handler: successHandler,
@@ -283,4 +283,5 @@ export default function BillingPage() {
        </main>
     </div>
   );
-}
+
+    
