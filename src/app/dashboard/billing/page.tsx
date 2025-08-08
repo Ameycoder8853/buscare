@@ -3,7 +3,7 @@
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
-import { ArrowLeft, CheckCircle, Loader2 } from 'lucide-react';
+import { ArrowLeft, CheckCircle, Info, Loader2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
@@ -14,6 +14,7 @@ import { useAuthState } from 'react-firebase-hooks/auth';
 import { auth } from '@/lib/firebase/config';
 import { updateSubscription, cancelSubscription } from '@/lib/actions';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
+import { Alert, AlertTitle } from '@/components/ui/alert';
 
 const plans = [
   {
@@ -107,6 +108,31 @@ export default function BillingPage() {
         }
 
         const razorpayKeyId = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID;
+
+        // Special handling for test mode to bypass actual payment
+        if (razorpayKeyId?.startsWith('rzp_test_')) {
+            setIsLoading(true);
+            try {
+                await updateSubscription({
+                    schoolId: schoolId,
+                    plan: plan.planType,
+                    razorpayPaymentId: `pay_test_${Math.random().toString(36).substring(7)}`,
+                    razorpaySubscriptionId: `sub_test_${Math.random().toString(36).substring(7)}`,
+                    razorpaySignature: 'test_signature',
+                });
+                toast({
+                    title: "Test Subscription Activated!",
+                    description: `You are now on the ${plan.name} plan for testing purposes.`,
+                });
+                router.push('/dashboard');
+            } catch (error) {
+                console.error("Error updating test subscription:", error);
+                toast({ title: "Test Update Failed", description: "Could not activate test subscription.", variant: "destructive" });
+            } finally {
+                setIsLoading(false);
+            }
+            return;
+        }
 
         if (!razorpayKeyId || razorpayKeyId === 'YOUR_KEY_ID') {
             console.error("Razorpay Key ID or School ID is not set.");
@@ -220,6 +246,13 @@ export default function BillingPage() {
       </header>
        <main className="flex-1 p-4 sm:px-6 sm:py-0 md:gap-8 md:p-6">
         <div className="max-w-5xl mx-auto py-8">
+            <Alert className="mb-8 border-blue-500/50 text-blue-800 dark:text-blue-300">
+                <Info className="h-4 w-4 !text-blue-500" />
+                <AlertTitle className="text-blue-700 dark:text-blue-400 font-semibold">Please Note</AlertTitle>
+                <CardDescription className="text-blue-600 dark:text-blue-300/90">
+                To set up recurring payments, Razorpay and the RBI require an initial authorization of ₹1. This amount will be automatically refunded to your account within 5-7 business days. Your actual plan charges will begin from the next billing cycle.
+                </CardDescription>
+            </Alert>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
                 {plans.map((plan) => {
                     const isCurrent = plan.planType === currentPlan;
@@ -287,3 +320,5 @@ export default function BillingPage() {
   );
 
 }
+
+    
