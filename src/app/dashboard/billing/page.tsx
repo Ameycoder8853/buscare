@@ -103,7 +103,40 @@ export default function BillingPage() {
 
     const handlePayment = async (plan: typeof plans[number]) => {
         const schoolId = user?.uid;
-        if (!process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID === 'YOUR_KEY_ID') {
+        if (!schoolId) {
+             toast({ title: "Error", description: "You must be logged in to subscribe.", variant: "destructive" });
+             return;
+        }
+
+        const razorpayKeyId = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID;
+
+        // "Jugaad" for test mode to bypass payment
+        if (razorpayKeyId && razorpayKeyId.startsWith('rzp_test_')) {
+            console.log("Test mode detected. Bypassing Razorpay payment.");
+            setIsLoading(true);
+            try {
+                await updateSubscription({
+                    schoolId: schoolId,
+                    plan: plan.planType,
+                    razorpayPaymentId: `dummy_test_payment_${Date.now()}`,
+                    razorpaySubscriptionId: `dummy_test_sub_${Date.now()}`,
+                    razorpaySignature: 'dummy_test_signature',
+                });
+                toast({
+                    title: "Test Plan Activated!",
+                    description: `You are now on the ${plan.name} plan for testing purposes.`,
+                });
+                router.push('/dashboard');
+            } catch (error) {
+                console.error("Error updating test subscription:", error);
+                toast({ title: "Update Failed", description: "Failed to activate test plan.", variant: "destructive" });
+            } finally {
+                setIsLoading(false);
+            }
+            return; // Stop execution here for test mode
+        }
+
+        if (!razorpayKeyId || razorpayKeyId === 'YOUR_KEY_ID') {
             console.error("Razorpay Key ID or School ID is not set.");
             toast({
                 title: "Configuration Error",
@@ -113,11 +146,6 @@ export default function BillingPage() {
             return;
         }
 
-        if (!schoolId) {
-             toast({ title: "Error", description: "You must be logged in to subscribe.", variant: "destructive" });
-             return;
-        }
-        
         if (!plan.amount || !plan.planId || plan.planId.includes('YOUR_') || plan.planId.includes('placeholder')) {
              toast({
                 title: "Configuration Error",
@@ -137,7 +165,7 @@ export default function BillingPage() {
                 plan_id: plan.planId!,
                 customer_notify: 1,
                 quantity: 1,
-                total_count: 12,
+                total_count: plan.planType === 'pro_monthly' ? 12 : 1,
                 notes: { schoolId },
             };
             
@@ -291,7 +319,7 @@ export default function BillingPage() {
                                         ))}
                                     </ul>
                                 </div>
-                                <Button className="w-full mt-6" disabled={isCurrent || isLoading} onClick={() => plan.planId && handlePayment(plan)}>
+                                <Button className="w-full mt-6" disabled={isCurrent || isLoading} onClick={() => plan.planType !== 'free' && handlePayment(plan)}>
                                     {isLoading && <Loader2 className="animate-spin" />}
                                     {isCurrent ? 'Current Plan' : plan.planType === 'free' ? 'Downgrade' : 'Choose Plan'}
                                 </Button>
