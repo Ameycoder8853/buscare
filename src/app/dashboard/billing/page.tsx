@@ -43,7 +43,6 @@ const plans = [
     ],
     isPopular: true,
     planId: process.env.NEXT_PUBLIC_RAZORPAY_PLAN_ID_MONTHLY,
-    amount: 200000, // Amount in paise
     planType: 'pro_monthly',
   },
   {
@@ -59,7 +58,6 @@ const plans = [
         'Priority Support',
     ],
     planId: process.env.NEXT_PUBLIC_RAZORPAY_PLAN_ID_YEARLY,
-    amount: 2000000, // Amount in paise
     planType: 'pro_yearly',
   },
 ];
@@ -108,52 +106,17 @@ export default function BillingPage() {
         }
 
         const razorpayKeyId = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID;
-
         if (!razorpayKeyId) {
             console.error("Razorpay Key ID is not set.");
-            toast({
-                title: "Configuration Error",
-                description: "Payment gateway is not configured.",
-                variant: "destructive"
-            });
+            toast({ title: "Configuration Error", description: "Payment gateway is not configured.", variant: "destructive" });
             return;
         }
 
-        if (razorpayKeyId.startsWith('rzp_test_')) {
-            // Test mode: Activate subscription directly without payment.
-            setIsLoading(true);
-            try {
-                await updateSubscription({
-                    schoolId: schoolId,
-                    plan: plan.planType,
-                    razorpayPaymentId: `test_pay_${Date.now()}`,
-                    razorpaySubscriptionId: `test_sub_${Date.now()}`,
-                    razorpaySignature: 'test_signature',
-                });
-                 toast({
-                    title: "Test Subscription Activated!",
-                    description: `You are now on the ${plan.name} plan.`,
-                });
-                router.push('/dashboard');
-            } catch (error) {
-                console.error("Error updating test subscription:", error);
-                toast({ title: "Update Failed", description: "Could not activate test subscription.", variant: "destructive" });
-            } finally {
-                setIsLoading(false);
-            }
+        if (!plan.planId) {
+            toast({ title: "Configuration Error", description: `The Plan ID for the ${plan.name} is missing.`, variant: "destructive" });
             return;
         }
 
-        // Live mode
-        if (!plan.amount) {
-             toast({
-                title: "Configuration Error",
-                description: `The amount for the ${plan.name} plan is missing.`,
-                variant: "destructive"
-            });
-            return;
-        }
-        
         const successHandler = async (response: any) => {
             setIsLoading(true);
             try {
@@ -161,7 +124,7 @@ export default function BillingPage() {
                     schoolId: schoolId,
                     plan: plan.planType,
                     razorpayPaymentId: response.razorpay_payment_id,
-                    razorpaySubscriptionId: response.razorpay_subscription_id || `sub_${Date.now()}`, 
+                    razorpaySubscriptionId: response.razorpay_subscription_id,
                     razorpaySignature: response.razorpay_signature,
                 });
                  toast({
@@ -169,8 +132,7 @@ export default function BillingPage() {
                     description: `Welcome to the ${plan.name} plan. Your dashboard has been updated.`,
                 });
                 router.push('/dashboard');
-            } catch (error)
-             {
+            } catch (error) {
                 console.error("Error updating subscription:", error);
                 toast({ title: "Update Failed", description: "Your payment was successful but we failed to update your plan. Please contact support.", variant: "destructive" });
             } finally {
@@ -180,15 +142,13 @@ export default function BillingPage() {
 
         const options = {
             key: razorpayKeyId,
-            amount: plan.amount,
-            currency: 'INR',
-            name: "BusCare",
-            description: `${plan.name} Subscription`,
-            image: "https/logo.png",
+            plan_id: plan.planId,
+            subscription_id: undefined, // ensure we are creating a new subscription
             handler: successHandler,
             modal: {
-                ondismiss: async function() {
+                ondismiss: function() {
                     console.log('Checkout form closed');
+                    setIsLoading(false);
                 }
             },
             prefill: {
@@ -199,41 +159,16 @@ export default function BillingPage() {
             notes: {
                 address: "BusCare Corporate Office",
                 schoolId: schoolId,
+                plan: plan.name,
             },
             theme: {
                 color: "#33A6B8"
             }
         };
         
+        setIsLoading(true);
         const rzp = new window.Razorpay(options);
         rzp.open();
-
-        // After opening the modal, set a timer to activate a trial
-        setTimeout(async () => {
-            // Check if the user is still on the free plan before activating a trial
-            const currentSchoolDoc = await getDoc(doc(db, 'schools', schoolId));
-            const currentSchoolProfile = currentSchoolDoc.data() as SchoolProfile;
-
-            if (!currentSchoolProfile.plan?.startsWith('pro_')) {
-                console.log('Activating trial subscription after timeout...');
-                try {
-                    await updateSubscription({
-                        schoolId: schoolId,
-                        plan: plan.planType,
-                        razorpayPaymentId: `trial_pay_${Date.now()}`,
-                        razorpaySubscriptionId: `trial_sub_${Date.now()}`,
-                        razorpaySignature: 'trial_signature',
-                    });
-                    toast({
-                        title: "Trial Activated!",
-                        description: `Enjoy the ${plan.name} plan features. You can complete the payment to make it permanent.`,
-                    });
-                } catch (err) {
-                    console.error("Error starting trial after timeout:", err)
-                }
-            }
-        }, 3000); // 3-second delay
-
 
         rzp.on('payment.failed', function (response: any) {
              toast({
@@ -241,6 +176,7 @@ export default function BillingPage() {
                 description: `Error: ${response.error.description}`,
                 variant: "destructive"
             });
+            setIsLoading(false);
         });
     }
     
