@@ -156,7 +156,7 @@ export default function BillingPage() {
             name: "BusCare",
             description: `${plan.name} Subscription`,
             image: "https/logo.png",
-            subscription_id: plan.planId,
+            plan_id: plan.planId,
             handler: successHandler,
             prefill: {
                 name: schoolProfile?.name,
@@ -295,5 +295,3 @@ export default function BillingPage() {
   );
 
 }
-
-    
