@@ -5,6 +5,7 @@ import { doc, getDoc, updateDoc, collection, getDocs, writeBatch, query, where }
 import { db } from "./firebase/config";
 import type { SchoolProfile, Bus } from "@/types";
 import { add } from "date-fns";
+import crypto from "crypto";
 
 // This is a placeholder for a real API call to Razorpay
 // In a real app, this would be an SDK call to `razorpay.subscriptions.cancel`
@@ -23,8 +24,27 @@ interface UpdateSubscriptionArgs {
 }
 
 export async function updateSubscription(args: UpdateSubscriptionArgs) {
-    const { schoolId, plan, razorpayPaymentId, razorpaySubscriptionId } = args;
+    const { schoolId, plan, razorpayPaymentId, razorpaySubscriptionId, razorpaySignature } = args;
 
+    const keySecret = process.env.RAZORPAY_KEY_SECRET;
+
+    if (!keySecret) {
+        throw new Error("Razorpay Key Secret is not configured on the server.");
+    }
+    
+    // Step 1: Verify the signature
+    const body = razorpayPaymentId + '|' + razorpaySubscriptionId;
+
+    const expectedSignature = crypto
+        .createHmac('sha256', keySecret)
+        .update(body.toString())
+        .digest('hex');
+        
+    if (expectedSignature !== razorpaySignature) {
+        throw new Error("Invalid Razorpay signature.");
+    }
+
+    // Step 2: If signature is valid, update the database
     const schoolDocRef = doc(db, 'schools', schoolId);
 
     let endDate: Date;
