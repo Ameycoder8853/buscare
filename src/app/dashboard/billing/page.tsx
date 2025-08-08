@@ -109,24 +109,59 @@ export default function BillingPage() {
 
         const razorpayKeyId = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID;
 
-        if (!razorpayKeyId || razorpayKeyId === 'YOUR_KEY_ID') {
-            console.error("Razorpay Key ID or School ID is not set.");
+        if (!razorpayKeyId) {
+            console.error("Razorpay Key ID is not set.");
             toast({
                 title: "Configuration Error",
-                description: "Payment gateway is not configured. Please add your Razorpay Key ID to the .env file and restart the server.",
+                description: "Payment gateway is not configured.",
                 variant: "destructive"
             });
             return;
         }
 
-        if (!plan.amount || !plan.planId || plan.planId.includes('YOUR_') || plan.planId.includes('placeholder')) {
+        if (razorpayKeyId.startsWith('rzp_test_')) {
+            // Test mode: Activate subscription directly without payment.
+            setIsLoading(true);
+            try {
+                await updateSubscription({
+                    schoolId: schoolId,
+                    plan: plan.planType,
+                    razorpayPaymentId: `test_pay_${Date.now()}`,
+                    razorpaySubscriptionId: `test_sub_${Date.now()}`,
+                    razorpaySignature: 'test_signature',
+                });
+                 toast({
+                    title: "Test Subscription Activated!",
+                    description: `You are now on the ${plan.name} plan.`,
+                });
+                router.push('/dashboard');
+            } catch (error) {
+                console.error("Error updating test subscription:", error);
+                toast({ title: "Update Failed", description: "Could not activate test subscription.", variant: "destructive" });
+            } finally {
+                setIsLoading(false);
+            }
+            return;
+        }
+
+        // Live mode
+        if (!plan.amount) {
              toast({
                 title: "Configuration Error",
-                description: `The Plan ID for the ${plan.name} plan is missing. Please add it to your .env file and restart the server.`,
+                description: `The amount for the ${plan.name} plan is missing.`,
                 variant: "destructive"
             });
             return;
         }
+
+        // Trial activation on modal open
+        updateSubscription({
+            schoolId: schoolId,
+            plan: plan.planType,
+            razorpayPaymentId: `trial_${Date.now()}`,
+            razorpaySubscriptionId: `trial_sub_${Date.now()}`,
+            razorpaySignature: 'trial_signature',
+        }).catch(err => console.error("Error starting trial:", err));
         
         const successHandler = async (response: any) => {
             setIsLoading(true);
@@ -135,7 +170,7 @@ export default function BillingPage() {
                     schoolId: schoolId,
                     plan: plan.planType,
                     razorpayPaymentId: response.razorpay_payment_id,
-                    razorpaySubscriptionId: response.razorpay_subscription_id || `sub_${Date.now()}`, // Fallback for one-time payment
+                    razorpaySubscriptionId: response.razorpay_subscription_id || `sub_${Date.now()}`, 
                     razorpaySignature: response.razorpay_signature,
                 });
                  toast({
@@ -152,7 +187,7 @@ export default function BillingPage() {
         };
 
         const options = {
-            key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
+            key: razorpayKeyId,
             amount: plan.amount,
             currency: 'INR',
             name: "BusCare",
@@ -167,7 +202,6 @@ export default function BillingPage() {
             notes: {
                 address: "BusCare Corporate Office",
                 schoolId: schoolId,
-                planId: plan.planId,
             },
             theme: {
                 color: "#33A6B8"
@@ -290,3 +324,5 @@ export default function BillingPage() {
   );
 
 }
+
+    
