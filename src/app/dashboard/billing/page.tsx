@@ -3,7 +3,7 @@
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
-import { ArrowLeft, CheckCircle, Loader2, Info } from 'lucide-react';
+import { ArrowLeft, CheckCircle, Loader2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
@@ -14,8 +14,6 @@ import { useAuthState } from 'react-firebase-hooks/auth';
 import { auth } from '@/lib/firebase/config';
 import { updateSubscription, cancelSubscription } from '@/lib/actions';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-
 
 const plans = [
   {
@@ -129,8 +127,6 @@ export default function BillingPage() {
             return;
         }
         
-        const isTestMode = razorpayKeyId.startsWith('rzp_test_');
-
         const successHandler = async (response: any) => {
             setIsLoading(true);
             try {
@@ -142,7 +138,7 @@ export default function BillingPage() {
                     razorpaySignature: response.razorpay_signature,
                 });
                  toast({
-                    title: isTestMode ? "Test Plan Activated!" : "Payment Successful!",
+                    title: "Payment Successful!",
                     description: `Welcome to the ${plan.name} plan. Your dashboard has been updated.`,
                 });
                 router.push('/dashboard');
@@ -224,13 +220,6 @@ export default function BillingPage() {
       </header>
        <main className="flex-1 p-4 sm:px-6 sm:py-0 md:gap-8 md:p-6">
         <div className="max-w-5xl mx-auto py-8">
-            <Alert className="mb-8 border-blue-500 text-blue-800 bg-blue-50 dark:bg-blue-900/20 dark:text-blue-300 dark:border-blue-500/50">
-              <Info className="h-4 w-4 !text-blue-500" />
-              <AlertTitle className="font-semibold text-blue-700 dark:text-blue-300">Please Note</AlertTitle>
-              <AlertDescription>
-                To set up recurring payments as per RBI guidelines, Razorpay will charge a one-time refundable fee of ₹1 to verify your payment method. The actual plan amount will be charged from the next billing cycle.
-              </AlertDescription>
-            </Alert>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
                 {plans.map((plan) => {
                     const isCurrent = plan.planType === currentPlan;
@@ -297,4 +286,4 @@ export default function BillingPage() {
     </div>
   );
 
-    
+}
