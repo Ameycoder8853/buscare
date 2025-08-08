@@ -140,10 +140,15 @@ export default function BillingPage() {
             }
         };
 
+        const planPriceInPaise = parseInt(plan.price.replace('₹', '')) * 100;
+
         const options = {
             key: razorpayKeyId,
+            amount: planPriceInPaise,
+            currency: "INR",
+            name: "BusCare",
+            description: `BusCare ${plan.name} Subscription`,
             plan_id: plan.planId,
-            subscription_id: undefined, // ensure we are creating a new subscription
             handler: successHandler,
             modal: {
                 ondismiss: function() {
@@ -284,5 +289,3 @@ export default function BillingPage() {
   );
 
 }
-
-    

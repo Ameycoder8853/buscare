@@ -83,7 +83,8 @@ export async function checkAndUpdateBusStatuses(args: CheckBusStatusArgs) {
 
     if (schoolProfile.plan && schoolProfile.plan !== 'free') {
         if (schoolProfile.subscriptionEndDate && new Date(schoolProfile.subscriptionEndDate) > new Date()) {
-            isPlanActive = schoolProfile.subscriptionStatus === 'active';
+             // A plan is active if it's not 'cancelled', or if it is 'cancelled' but still within the end date.
+            isPlanActive = schoolProfile.subscriptionStatus !== 'expired';
         }
     }
     
@@ -114,6 +115,9 @@ export async function checkAndUpdateBusStatuses(args: CheckBusStatusArgs) {
             // Free plan logic
             if (index >= busLimit && bus.status === 'active') {
                 batch.update(busRef, { status: 'disabled' });
+            } else if (index < busLimit && bus.status === 'disabled') {
+                // Also re-enable buses if they fall under the limit again
+                 batch.update(busRef, { status: 'active' });
             }
         }
     });
