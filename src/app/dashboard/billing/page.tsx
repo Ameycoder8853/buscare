@@ -185,19 +185,6 @@ export default function BillingPage() {
                 variant: "destructive"
             });
         });
-
-        if (isTestMode) {
-            console.log("Test mode detected. Simulating successful payment in 5 seconds.");
-            setTimeout(() => {
-                const dummyResponse = {
-                    razorpay_payment_id: `dummy_test_payment_${Date.now()}`,
-                    razorpay_subscription_id: `dummy_test_sub_${Date.now()}`,
-                    razorpay_signature: 'dummy_test_signature',
-                };
-                successHandler(dummyResponse);
-                rzp.close();
-            }, 5000);
-        }
     }
     
     const handleCancelSubscription = async () => {
