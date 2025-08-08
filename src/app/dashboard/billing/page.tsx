@@ -169,7 +169,8 @@ export default function BillingPage() {
                     description: `Welcome to the ${plan.name} plan. Your dashboard has been updated.`,
                 });
                 router.push('/dashboard');
-            } catch (error) {
+            } catch (error)
+             {
                 console.error("Error updating subscription:", error);
                 toast({ title: "Update Failed", description: "Your payment was successful but we failed to update your plan. Please contact support.", variant: "destructive" });
             } finally {
@@ -188,24 +189,6 @@ export default function BillingPage() {
             modal: {
                 ondismiss: async function() {
                     console.log('Checkout form closed');
-                     // Activate a trial if the user closes the modal without paying
-                    if (!schoolProfile?.plan?.startsWith('pro_')) {
-                        try {
-                            await updateSubscription({
-                                schoolId: schoolId,
-                                plan: plan.planType,
-                                razorpayPaymentId: `trial_${Date.now()}`,
-                                razorpaySubscriptionId: `trial_sub_${Date.now()}`,
-                                razorpaySignature: 'trial_signature',
-                            });
-                            toast({
-                                title: "Trial Activated!",
-                                description: `Enjoy the ${plan.name} plan features for a limited time.`,
-                            });
-                        } catch (err) {
-                            console.error("Error starting trial:", err)
-                        }
-                    }
                 }
             },
             prefill: {
@@ -224,6 +207,33 @@ export default function BillingPage() {
         
         const rzp = new window.Razorpay(options);
         rzp.open();
+
+        // After opening the modal, set a timer to activate a trial
+        setTimeout(async () => {
+            // Check if the user is still on the free plan before activating a trial
+            const currentSchoolDoc = await getDoc(doc(db, 'schools', schoolId));
+            const currentSchoolProfile = currentSchoolDoc.data() as SchoolProfile;
+
+            if (!currentSchoolProfile.plan?.startsWith('pro_')) {
+                console.log('Activating trial subscription after timeout...');
+                try {
+                    await updateSubscription({
+                        schoolId: schoolId,
+                        plan: plan.planType,
+                        razorpayPaymentId: `trial_pay_${Date.now()}`,
+                        razorpaySubscriptionId: `trial_sub_${Date.now()}`,
+                        razorpaySignature: 'trial_signature',
+                    });
+                    toast({
+                        title: "Trial Activated!",
+                        description: `Enjoy the ${plan.name} plan features. You can complete the payment to make it permanent.`,
+                    });
+                } catch (err) {
+                    console.error("Error starting trial after timeout:", err)
+                }
+            }
+        }, 3000); // 3-second delay
+
 
         rzp.on('payment.failed', function (response: any) {
              toast({
@@ -339,5 +349,4 @@ export default function BillingPage() {
 
 }
 
-    
     
