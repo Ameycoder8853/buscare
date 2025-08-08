@@ -182,25 +182,22 @@ export default function LoginPage() {
       await handleDriverLogin();
     } else if (role === 'manager') {
         await handleManagerLogin();
-    } else {
-       toast({
-        variant: 'destructive',
-        title: 'Coming Soon',
-        description: `${role.charAt(0).toUpperCase() + role.slice(1)} login is not yet available.`,
-      });
     }
   };
 
   useEffect(() => {
     const authError = error || googleError;
     if (authError) {
-       if (authError.code === 'auth/invalid-credential' || authError.code === 'auth/wrong-password' ) {
-         toast({
-            variant: 'destructive',
-            title: 'Invalid Credentials',
-            description: 'The email or password you entered is incorrect.',
-        });
-       } else if (authError.code === 'auth/user-not-found') {
+       switch (authError.code) {
+        case 'auth/invalid-credential':
+        case 'auth/wrong-password':
+          toast({
+              variant: 'destructive',
+              title: 'Invalid Credentials',
+              description: 'The email or password you entered is incorrect.',
+          });
+          break;
+        case 'auth/user-not-found':
           toast({
             variant: 'destructive',
             title: 'Account Not Found',
@@ -214,19 +211,21 @@ export default function LoginPage() {
               </span>
             ),
           });
-       } else if (authError.code === 'auth/network-request-failed') {
+          break;
+        case 'auth/network-request-failed':
           toast({
               variant: 'destructive',
               title: 'Network Error',
-              description: 'Could not connect to Firebase. Please ensure your Firebase API keys in the .env file are correct and try again.',
+              description: 'Could not connect to Firebase. Please ensure your Firebase API keys in the .env file are correct and restart your server.',
           });
-       }
-       else {
+          break;
+        default:
           toast({
             variant: 'destructive',
-            title: 'Error signing in',
-            description: 'An unexpected error occurred. Please try again.',
+            title: 'An unexpected error occurred',
+            description: `Error: ${authError.code} - ${authError.message}`,
           });
+          break;
        }
     }
   }, [error, googleError, toast]);
@@ -337,5 +336,3 @@ export default function LoginPage() {
     </div>
   );
 }
-
-    
