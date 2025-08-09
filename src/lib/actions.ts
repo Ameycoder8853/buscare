@@ -58,7 +58,7 @@ export async function updateSubscription(args: UpdateSubscriptionArgs) {
 
     const subscriptionData = {
         plan: plan,
-        subscriptionId: razorpaySubscriptionId || null,
+        subscriptionId: razorpaySubscriptionId || null, // Ensure null instead of undefined
         paymentId: razorpayPaymentId,
         subscriptionStatus: 'active',
         subscriptionEndDate: endDate.toISOString(),
