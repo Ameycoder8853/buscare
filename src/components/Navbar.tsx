@@ -36,9 +36,9 @@ export function Navbar() {
       transition={{ duration: 0.35, ease: "easeInOut" }}
       className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60"
     >
-      <div className="container flex h-16 max-w-7xl items-center justify-between px-4 md:px-6">
+      <div className="container flex h-16 max-w-7xl items-center px-4 md:px-6">
         <Logo />
-        <div className="flex items-center gap-2 sm:gap-4">
+        <div className="ml-auto flex items-center gap-2 sm:gap-4">
           <ThemeToggle />
           {user ? (
              <Button asChild>
