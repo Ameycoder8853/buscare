@@ -115,12 +115,12 @@ export default function BillingPage() {
 
         const razorpayKeyId = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID;
         if (!razorpayKeyId) {
-            console.error("Razorpay Key ID is not set in environment variables.");
+            toast({ title: "Configuration Error", description: "Razorpay Key ID is not set. Please check your .env file.", variant: "destructive" });
             return;
         }
 
         if (!plan.planId) {
-            console.error(`Razorpay Plan ID for ${plan.name} is missing.`);
+            toast({ title: "Configuration Error", description: `The Plan ID for ${plan.name} is not set. Please check your .env file.`, variant: "destructive" });
             return;
         }
 
@@ -208,7 +208,7 @@ export default function BillingPage() {
     }
     
     const handleCancelSubscription = async () => {
-        const schoolId = user?.uid;
+        const schoolId = localStorage.getItem('schoolId') || user?.uid;
         if (!schoolId || !schoolProfile?.subscriptionId) {
             toast({ title: "Error", description: "No active subscription found to cancel.", variant: "destructive" });
             return;
@@ -325,3 +325,5 @@ export default function BillingPage() {
     </div>
   );
 }
+
+    
