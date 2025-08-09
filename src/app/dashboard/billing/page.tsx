@@ -107,13 +107,25 @@ export default function BillingPage() {
 
         const razorpayKeyId = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID;
         if (!razorpayKeyId) {
-            console.error("Razorpay Key ID is not set.");
-            toast({ title: "Configuration Error", description: "Payment gateway is not configured.", variant: "destructive" });
+            console.error("Razorpay Key ID is not set in environment variables.");
+            toast({ 
+                title: "Configuration Error", 
+                description: "Razorpay Key ID is not configured. Please set NEXT_PUBLIC_RAZORPAY_KEY_ID in your .env file.", 
+                variant: "destructive",
+                duration: 10000,
+            });
             return;
         }
 
         if (!plan.planId) {
-            toast({ title: "Configuration Error", description: `The Plan ID for the ${plan.name} is missing.`, variant: "destructive" });
+            const planEnvVar = plan.planType === 'pro_monthly' ? 'NEXT_PUBLIC_RAZORPAY_PLAN_ID_MONTHLY' : 'NEXT_PUBLIC_RAZORPAY_PLAN_ID_YEARLY';
+            console.error(`Razorpay Plan ID for ${plan.name} is missing.`);
+            toast({ 
+                title: "Configuration Error", 
+                description: `The Plan ID for the ${plan.name} is missing. Please set ${planEnvVar} in your .env file.`, 
+                variant: "destructive",
+                duration: 10000,
+            });
             return;
         }
 
@@ -142,7 +154,9 @@ export default function BillingPage() {
 
         const options = {
             key: razorpayKeyId,
-            subscription_id: plan.planId, // This must be `subscription_id` and the value must be the `plan_id`
+            // The `subscription_id` parameter is correct here. Its value must be the `plan_id` from your Razorpay dashboard.
+            // This tells Razorpay to create a new subscription based on the specified plan.
+            subscription_id: plan.planId,
             name: "BusCare",
             description: `BusCare ${plan.name} Subscription`,
             handler: successHandler,
@@ -168,17 +182,28 @@ export default function BillingPage() {
         };
         
         setIsLoading(true);
-        const rzp = new window.Razorpay(options);
-        rzp.open();
+        try {
+            const rzp = new window.Razorpay(options);
+            rzp.open();
 
-        rzp.on('payment.failed', function (response: any) {
-             toast({
-                title: "Payment Failed",
-                description: `Error: ${response.error.description}`,
+            rzp.on('payment.failed', function (response: any) {
+                console.error('Payment Failed:', response);
+                toast({
+                    title: "Payment Failed",
+                    description: `Error: ${response.error.description}`,
+                    variant: "destructive"
+                });
+                setIsLoading(false);
+            });
+        } catch (error) {
+            console.error("Error creating Razorpay instance:", error);
+            toast({
+                title: "Error",
+                description: "Could not initiate payment. Please check the console for errors.",
                 variant: "destructive"
             });
             setIsLoading(false);
-        });
+        }
     }
     
     const handleCancelSubscription = async () => {
@@ -283,5 +308,7 @@ export default function BillingPage() {
        </main>
     </div>
   );
+
+    
 
     
