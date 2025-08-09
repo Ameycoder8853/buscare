@@ -5,7 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { format, parseISO, addMonths } from 'date-fns';
-import { CalendarIcon, Loader2, XIcon } from 'lucide-react';
+import { CalendarIcon, Loader2, XIcon, Eye, EyeOff } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import type { Bus, MaintenanceTask, Student } from '@/types';
 import { Button } from '@/components/ui/button';
@@ -34,6 +34,7 @@ const baseFormSchema = z.object({
   driver: z.string().min(1, 'Driver name is required'),
   driverEmail: z.string().email("Driver's email is required."),
   driverPassword: z.string().optional(),
+  driverConfirmPassword: z.string().optional(),
   driverPhoneNumber: z.string().min(1, "Driver's phone number is required"),
   driverLicenseExpiry: z.date({ required_error: "Driver's license expiry date is required." }),
   capacity: z.coerce.number().min(1, 'Capacity is required'),
@@ -47,10 +48,19 @@ const baseFormSchema = z.object({
   inspectionCertificateExpiry: z.date({ required_error: 'Inspection certificate expiry is required.' }),
   students: z.array(studentSchema).optional(),
   busStops: z.array(z.string()).optional(),
+}).refine(data => {
+    if(data.driverPassword) {
+        return data.driverPassword === data.driverConfirmPassword
+    }
+    return true;
+}, {
+    message: "Passwords don't match",
+    path: ["driverConfirmPassword"],
 });
 
 const createBusSchema = baseFormSchema.extend({
     driverPassword: z.string().min(6, 'Driver password is required and must be at least 6 characters.'),
+    driverConfirmPassword: z.string().min(6, 'Please confirm the password.'),
 });
 
 interface BusFormProps {
@@ -67,6 +77,11 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit, isProPlan }:
   const [studentNameInput, setStudentNameInput] = useState('');
   const [parentEmailInput, setParentEmailInput] = useState('');
   const [parentPasswordInput, setParentPasswordInput] = useState('');
+  const [parentConfirmPasswordInput, setParentConfirmPasswordInput] = useState('');
+  const [showParentPassword, setShowParentPassword] = useState(false);
+  const [showParentConfirmPassword, setShowParentConfirmPassword] = useState(false);
+  const [showDriverPassword, setShowDriverPassword] = useState(false);
+  const [showDriverConfirmPassword, setShowDriverConfirmPassword] = useState(false);
   const [busStopInput, setBusStopInput] = useState('');
 
   const formSchema = busToEdit ? baseFormSchema : createBusSchema;
@@ -79,6 +94,7 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit, isProPlan }:
       driver: '',
       driverEmail: '',
       driverPassword: '',
+      driverConfirmPassword: '',
       driverPhoneNumber: '',
       capacity: 40,
       model: '',
@@ -105,6 +121,7 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit, isProPlan }:
         busStops: busToEdit.busStops || [],
         driverEmail: busToEdit.driverEmail || '',
         driverPassword: '', // Don't pre-fill password
+        driverConfirmPassword: '',
       });
     } else {
       form.reset({
@@ -112,6 +129,7 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit, isProPlan }:
         driver: '',
         driverEmail: '',
         driverPassword: '',
+        driverConfirmPassword: '',
         driverPhoneNumber: '',
         capacity: 40,
         model: '',
@@ -133,6 +151,15 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit, isProPlan }:
     const studentName = studentNameInput.trim();
     const parentEmail = parentEmailInput.trim();
     const parentPassword = parentPasswordInput.trim();
+    const parentConfirmPassword = parentConfirmPasswordInput.trim();
+
+    if(parentPassword !== parentConfirmPassword) {
+      toast({
+        variant: 'destructive',
+        title: 'Parent passwords do not match',
+      });
+      return;
+    }
 
     const result = studentSchema.safeParse({ name: studentName, parentEmail: parentEmail, password: parentPassword });
 
@@ -142,6 +169,7 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit, isProPlan }:
       setStudentNameInput('');
       setParentEmailInput('');
       setParentPasswordInput('');
+      setParentConfirmPasswordInput('');
     } else {
       const error = result.error.errors[0].message;
       toast({
@@ -202,8 +230,9 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit, isProPlan }:
             }
         } else {
             // Call the AI flow for pro plan users
+            const { driverConfirmPassword, ...aiInputValues } = values;
             const aiInput = {
-                ...values,
+                ...aiInputValues,
                 lastOilChange: format(values.lastOilChange, 'yyyy-MM-dd'),
                 insuranceExpiry: format(values.insuranceExpiry, 'yyyy-MM-dd'),
                 inspectionCertificateExpiry: format(values.inspectionCertificateExpiry, 'yyyy-MM-dd'),
@@ -245,7 +274,7 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit, isProPlan }:
         }
       }
 
-      const { driverPassword, ...finalBusDataValues } = values;
+      const { driverPassword, driverConfirmPassword, ...finalBusDataValues } = values;
 
       const finalBusData = {
         ...finalBusDataValues,
@@ -302,7 +331,28 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit, isProPlan }:
                 <FormItem><FormLabel>Driver's Email</FormLabel><FormControl><Input type="email" {...field} placeholder="driver@example.com" /></FormControl><FormMessage /></FormItem>
               )} />
               <FormField control={form.control} name="driverPassword" render={({ field }) => (
-                <FormItem><FormLabel>Driver's Password</FormLabel><FormControl><Input type="password" {...field} placeholder={busToEdit ? "Leave blank to keep same password" : "Create password for driver"} /></FormControl><FormMessage /></FormItem>
+                <FormItem><FormLabel>Driver's Password</FormLabel>
+                    <FormControl>
+                        <div className="relative">
+                            <Input type={showDriverPassword ? "text" : "password"} {...field} placeholder={busToEdit ? "Leave blank to keep same password" : "Create password for driver"} />
+                            <Button type="button" variant="ghost" size="icon" className="absolute top-0 right-0 h-full px-3" onClick={() => setShowDriverPassword(!showDriverPassword)}>
+                                {showDriverPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                            </Button>
+                        </div>
+                    </FormControl>
+                <FormMessage /></FormItem>
+              )} />
+               <FormField control={form.control} name="driverConfirmPassword" render={({ field }) => (
+                <FormItem><FormLabel>Confirm Driver's Password</FormLabel>
+                    <FormControl>
+                         <div className="relative">
+                            <Input type={showDriverConfirmPassword ? "text" : "password"} {...field} placeholder="Confirm password" />
+                            <Button type="button" variant="ghost" size="icon" className="absolute top-0 right-0 h-full px-3" onClick={() => setShowDriverConfirmPassword(!showDriverConfirmPassword)}>
+                                {showDriverConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                            </Button>
+                        </div>
+                    </FormControl>
+                <FormMessage /></FormItem>
               )} />
               <FormField control={form.control} name="driverPhoneNumber" render={({ field }) => (
                 <FormItem><FormLabel>Driver's Phone</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
@@ -357,9 +407,23 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit, isProPlan }:
                     <FormLabel className="text-xs">Parent's Email</FormLabel>
                     <Input value={parentEmailInput} onChange={(e) => setParentEmailInput(e.target.value)} placeholder="Parent's Email"/>
                   </div>
-                   <div className="space-y-1 col-span-1 sm:col-span-2">
+                   <div className="space-y-1">
                     <FormLabel className="text-xs">Parent's Password</FormLabel>
-                    <Input value={parentPasswordInput} onChange={(e) => setParentPasswordInput(e.target.value)} placeholder="Create a password for the parent" type="password"/>
+                     <div className="relative">
+                        <Input value={parentPasswordInput} onChange={(e) => setParentPasswordInput(e.target.value)} placeholder="Create a password for the parent" type={showParentPassword ? 'text' : 'password'}/>
+                        <Button type="button" variant="ghost" size="icon" className="absolute top-0 right-0 h-full px-3" onClick={() => setShowParentPassword(!showParentPassword)}>
+                            {showParentPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                        </Button>
+                    </div>
+                  </div>
+                   <div className="space-y-1">
+                    <FormLabel className="text-xs">Confirm Parent's Password</FormLabel>
+                    <div className="relative">
+                        <Input value={parentConfirmPasswordInput} onChange={(e) => setParentConfirmPasswordInput(e.target.value)} placeholder="Confirm parent's password" type={showParentConfirmPassword ? 'text' : 'password'}/>
+                        <Button type="button" variant="ghost" size="icon" className="absolute top-0 right-0 h-full px-3" onClick={() => setShowParentConfirmPassword(!showParentConfirmPassword)}>
+                            {showParentConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                        </Button>
+                    </div>
                   </div>
                 </div>
                 <Button type="button" onClick={handleAddStudent} className="w-full">Add Student</Button>
