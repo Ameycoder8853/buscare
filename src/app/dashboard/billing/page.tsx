@@ -151,11 +151,11 @@ export default function BillingPage() {
                 setIsLoading(false);
             }
         };
-
+        
+        // This is the standard options object for creating a new subscription from a plan.
         const options = {
             key: razorpayKeyId,
-            // The `subscription_id` parameter is correct here. Its value must be the `plan_id` from your Razorpay dashboard.
-            // This tells Razorpay to create a new subscription based on the specified plan.
+            // The `subscription_id` parameter name is used by Razorpay SDK to create a new subscription from a plan_id.
             subscription_id: plan.planId,
             name: "BusCare",
             description: `BusCare ${plan.name} Subscription`,
@@ -182,6 +182,13 @@ export default function BillingPage() {
         };
         
         setIsLoading(true);
+
+        if (!window.Razorpay) {
+            toast({ title: "Error", description: "Razorpay SDK not loaded. Please check your internet connection and refresh.", variant: "destructive" });
+            setIsLoading(false);
+            return;
+        }
+        
         try {
             const rzp = new window.Razorpay(options);
             rzp.open();
@@ -308,7 +315,6 @@ export default function BillingPage() {
        </main>
     </div>
   );
-
-    
+}
 
     
