@@ -29,7 +29,7 @@ const studentSchema = z.object({
   password: z.string().min(6, 'Password must be at least 6 characters'),
 });
 
-const baseFormSchema = z.object({
+const baseFormSchemaDefinition = {
   busNumber: z.string().min(1, 'Bus number is required'),
   driver: z.string().min(1, 'Driver name is required'),
   driverEmail: z.string().email("Driver's email is required."),
@@ -48,7 +48,9 @@ const baseFormSchema = z.object({
   inspectionCertificateExpiry: z.date({ required_error: 'Inspection certificate expiry is required.' }),
   students: z.array(studentSchema).optional(),
   busStops: z.array(z.string()).optional(),
-}).refine(data => {
+};
+
+const baseFormSchema = z.object(baseFormSchemaDefinition).refine(data => {
     if(data.driverPassword) {
         return data.driverPassword === data.driverConfirmPassword
     }
@@ -58,10 +60,17 @@ const baseFormSchema = z.object({
     path: ["driverConfirmPassword"],
 });
 
-const createBusSchema = baseFormSchema.extend({
+
+const createBusSchema = z.object(baseFormSchemaDefinition).extend({
     driverPassword: z.string().min(6, 'Driver password is required and must be at least 6 characters.'),
     driverConfirmPassword: z.string().min(6, 'Please confirm the password.'),
+}).refine(data => {
+    return data.driverPassword === data.driverConfirmPassword
+}, {
+    message: "Passwords don't match",
+    path: ["driverConfirmPassword"],
 });
+
 
 interface BusFormProps {
   open: boolean;
