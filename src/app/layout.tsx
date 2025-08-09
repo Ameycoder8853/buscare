@@ -6,6 +6,7 @@ import { ThemeProvider } from '@/components/theme-provider';
 export const metadata: Metadata = {
   title: 'BusCare',
   description: 'Efficiently manage your school bus fleet.',
+  manifest: '/manifest.json',
 };
 
 export default function RootLayout({
