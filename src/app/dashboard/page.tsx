@@ -158,7 +158,7 @@ export default function DashboardPage() {
             <h1 className="font-headline text-2xl font-bold md:text-3xl">Bus Fleet Dashboard</h1>
             <p className="text-muted-foreground">Manage and track your school buses.</p>
           </div>
-          <Button onClick={handleAddNewBus} className="gap-1" disabled={!canAddBus}>
+          <Button onClick={handleAddNewBus} className="gap-1" disabled={!canAddBus && !isLoading}>
             <PlusCircle className="h-4 w-4" />
             <span>Add Bus</span>
           </Button>

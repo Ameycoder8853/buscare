@@ -29,7 +29,7 @@ export async function updateSubscription(args: UpdateSubscriptionArgs) {
     const keySecret = process.env.RAZORPAY_KEY_SECRET;
 
     if (!keySecret) {
-        throw new Error("Razorpay Key Secret is not configured on the server.");
+        throw new Error("Razorpay Key Secret is not configured on the server. Please set `RAZORPAY_KEY_SECRET` in your .env file.");
     }
     
     // Step 1: Verify the signature
@@ -41,7 +41,7 @@ export async function updateSubscription(args: UpdateSubscriptionArgs) {
         .digest('hex');
         
     if (expectedSignature !== razorpaySignature) {
-        throw new Error("Invalid Razorpay signature.");
+        throw new Error("Invalid Razorpay signature. Payment could not be verified.");
     }
 
     // Step 2: If signature is valid, update the database
@@ -58,13 +58,14 @@ export async function updateSubscription(args: UpdateSubscriptionArgs) {
 
     const subscriptionData = {
         plan: plan,
-        subscriptionId: razorpaySubscriptionId || null, // Ensure null instead of undefined
+        subscriptionId: razorpaySubscriptionId || null,
         paymentId: razorpayPaymentId,
         subscriptionStatus: 'active',
         subscriptionEndDate: endDate.toISOString(),
     };
 
     await updateDoc(schoolDocRef, subscriptionData);
+    // After updating subscription, ensure buses are enabled
     await checkAndUpdateBusStatuses({ schoolId });
 }
 
@@ -75,11 +76,15 @@ interface CancelSubscriptionArgs {
 
 export async function cancelSubscription(args: CancelSubscriptionArgs) {
     const { schoolId, subscriptionId } = args;
+    // In a real app, this would call the Razorpay API to cancel the subscription.
+    // We simulate this call here.
     await fakeCancelRazorpaySubscription(subscriptionId);
     
     const schoolDocRef = doc(db, 'schools', schoolId);
+    // We only update the status. The checkAndUpdateBusStatuses function will handle downgrading
+    // the plan to 'free' after the subscriptionEndDate has passed.
     await updateDoc(schoolDocRef, {
-        subscriptionStatus: 'cancelled' // Will remain 'active' until expiry date via check function
+        subscriptionStatus: 'cancelled'
     });
 }
 
@@ -100,23 +105,25 @@ export async function checkAndUpdateBusStatuses(args: CheckBusStatusArgs) {
 
     const schoolProfile = schoolDoc.data() as SchoolProfile;
     let isPlanActive = false;
+    let currentPlanIsPro = schoolProfile.plan?.startsWith('pro_');
 
-    if (schoolProfile.plan && schoolProfile.plan !== 'free') {
-        if (schoolProfile.subscriptionEndDate && new Date(schoolProfile.subscriptionEndDate) > new Date()) {
-             // A plan is active if it's not 'cancelled', or if it is 'cancelled' but still within the end date.
-            isPlanActive = schoolProfile.subscriptionStatus !== 'expired';
+    // Check if the current pro plan is still active
+    if (currentPlanIsPro && schoolProfile.subscriptionEndDate) {
+        if (new Date(schoolProfile.subscriptionEndDate) > new Date()) {
+             isPlanActive = true;
         }
     }
     
-    // If plan has expired, update status to free
-    if (!isPlanActive && schoolProfile.plan !== 'free') {
+    // If the plan is no longer active and it was a pro plan, downgrade it.
+    if (!isPlanActive && currentPlanIsPro) {
         await updateDoc(schoolDocRef, {
             plan: 'free',
             subscriptionStatus: 'expired'
         });
+         currentPlanIsPro = false; // Update local state after downgrade
     }
 
-    // Now, update bus statuses based on final plan state
+    // Now, update bus statuses based on the final plan state
     const busesRef = collection(db, 'buses');
     const q = query(busesRef, where('schoolId', '==', schoolId));
     const busesSnapshot = await getDocs(q);
@@ -127,12 +134,13 @@ export async function checkAndUpdateBusStatuses(args: CheckBusStatusArgs) {
 
     buses.forEach((bus, index) => {
         const busRef = doc(db, 'buses', bus.id);
-        if (isPlanActive) {
+        // If plan is Pro, all buses should be active
+        if (currentPlanIsPro) {
             if (bus.status === 'disabled') {
                 batch.update(busRef, { status: 'active' });
             }
         } else {
-            // Free plan logic
+            // Free plan logic: disable buses over the limit
             if (index >= busLimit && bus.status === 'active') {
                 batch.update(busRef, { status: 'disabled' });
             } else if (index < busLimit && bus.status === 'disabled') {

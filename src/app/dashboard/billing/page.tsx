@@ -14,7 +14,7 @@ import { useAuthState } from 'react-firebase-hooks/auth';
 import { auth } from '@/lib/firebase/config';
 import { updateSubscription, cancelSubscription } from '@/lib/actions';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
-import { Alert, AlertTitle } from '@/components/ui/alert';
+import { Alert, AlertTitle, AlertDescription as AlertDescriptionComponent } from '@/components/ui/alert';
 
 const plans = [
   {
@@ -74,6 +74,7 @@ export default function BillingPage() {
     const [user] = useAuthState(auth);
     const [schoolProfile, setSchoolProfile] = useState<SchoolProfile | null>(null);
     const [isLoading, setIsLoading] = useState(false);
+    const [isEnvConfigured, setIsEnvConfigured] = useState(true);
 
     useEffect(() => {
         const script = document.createElement('script');
@@ -87,8 +88,15 @@ export default function BillingPage() {
     }, []);
 
     useEffect(() => {
+        if (!process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || !process.env.NEXT_PUBLIC_RAZORPAY_PLAN_ID_MONTHLY || !process.env.NEXT_PUBLIC_RAZORPAY_PLAN_ID_YEARLY) {
+            setIsEnvConfigured(false);
+        }
+    }, []);
+
+    useEffect(() => {
         if(user) {
-            const schoolDocRef = doc(db, 'schools', user.uid);
+            const schoolId = localStorage.getItem('schoolId') || user.uid;
+            const schoolDocRef = doc(db, 'schools', schoolId);
             const unsubscribe = onSnapshot(schoolDocRef, (doc) => {
                 if (doc.exists()) {
                     setSchoolProfile({ id: doc.id, ...doc.data() } as SchoolProfile);
@@ -99,7 +107,7 @@ export default function BillingPage() {
     }, [user]);
 
     const handlePayment = async (plan: typeof plans[number]) => {
-        const schoolId = user?.uid;
+        const schoolId = localStorage.getItem('schoolId') || user?.uid;
         if (!schoolId) {
              toast({ title: "Error", description: "You must be logged in to subscribe.", variant: "destructive" });
              return;
@@ -108,24 +116,11 @@ export default function BillingPage() {
         const razorpayKeyId = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID;
         if (!razorpayKeyId) {
             console.error("Razorpay Key ID is not set in environment variables.");
-            toast({ 
-                title: "Configuration Error", 
-                description: "Razorpay Key ID is not configured. Please set NEXT_PUBLIC_RAZORPAY_KEY_ID in your .env file.", 
-                variant: "destructive",
-                duration: 10000,
-            });
             return;
         }
 
         if (!plan.planId) {
-            const planEnvVar = plan.planType === 'pro_monthly' ? 'NEXT_PUBLIC_RAZORPAY_PLAN_ID_MONTHLY' : 'NEXT_PUBLIC_RAZORPAY_PLAN_ID_YEARLY';
             console.error(`Razorpay Plan ID for ${plan.name} is missing.`);
-            toast({ 
-                title: "Configuration Error", 
-                description: `The Plan ID for the ${plan.name} is missing. Please set ${planEnvVar} in your .env file.`, 
-                variant: "destructive",
-                duration: 10000,
-            });
             return;
         }
 
@@ -146,16 +141,15 @@ export default function BillingPage() {
                 router.push('/dashboard');
             } catch (error) {
                 console.error("Error updating subscription:", error);
-                toast({ title: "Update Failed", description: "Your payment was successful but we failed to update your plan. Please contact support.", variant: "destructive" });
+                const errorMessage = error instanceof Error ? error.message : "An unknown error occurred.";
+                toast({ title: "Update Failed", description: `Your payment was successful but we failed to update your plan. Please contact support. Error: ${errorMessage}`, variant: "destructive" });
             } finally {
                 setIsLoading(false);
             }
         };
         
-        // This is the standard options object for creating a new subscription from a plan.
         const options = {
             key: razorpayKeyId,
-            // The `subscription_id` parameter name is used by Razorpay SDK to create a new subscription from a plan_id.
             subscription_id: plan.planId,
             name: "BusCare",
             description: `BusCare ${plan.name} Subscription`,
@@ -250,6 +244,21 @@ export default function BillingPage() {
       </header>
        <main className="flex-1 p-4 sm:px-6 sm:py-0 md:gap-8 md:p-6">
         <div className="max-w-5xl mx-auto py-8">
+            {!isEnvConfigured && (
+                <Alert variant="destructive" className="mb-8">
+                    <Info className="h-4 w-4" />
+                    <AlertTitle>Configuration Error</AlertTitle>
+                    <AlertDescriptionComponent>
+                        Your Razorpay environment variables are not fully configured. Please set the following in your `.env` file and restart the server:
+                        <ul className="list-disc pl-5 mt-2 font-mono text-xs">
+                            <li>`NEXT_PUBLIC_RAZORPAY_KEY_ID`</li>
+                            <li>`NEXT_PUBLIC_RAZORPAY_PLAN_ID_MONTHLY`</li>
+                            <li>`NEXT_PUBLIC_RAZORPAY_PLAN_ID_YEARLY`</li>
+                             <li>`RAZORPAY_KEY_SECRET`</li>
+                        </ul>
+                    </AlertDescriptionComponent>
+                </Alert>
+            )}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
                 {plans.map((plan) => {
                     const isCurrent = plan.planType === currentPlan;
@@ -279,9 +288,9 @@ export default function BillingPage() {
                                         ))}
                                     </ul>
                                 </div>
-                                <Button className="w-full mt-6" disabled={isCurrent || isLoading} onClick={() => plan.planType !== 'free' && handlePayment(plan)}>
+                                <Button className="w-full mt-6" disabled={isCurrent || isLoading || !isEnvConfigured} onClick={() => plan.planType !== 'free' && handlePayment(plan)}>
                                     {isLoading && <Loader2 className="animate-spin" />}
-                                    {isCurrent ? 'Current Plan' : plan.planType === 'free' ? 'Downgrade' : 'Choose Plan'}
+                                    {isCurrent ? 'Current Plan' : plan.planType === 'free' ? 'Downgrade not available' : 'Choose Plan'}
                                 </Button>
                             </CardContent>
                              {isCurrent && isSubscribed && (
@@ -316,5 +325,3 @@ export default function BillingPage() {
     </div>
   );
 }
-
-    
