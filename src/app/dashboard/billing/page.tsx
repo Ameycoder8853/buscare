@@ -28,6 +28,7 @@ const plans = [
       'Driver & Parent Access',
     ],
     planType: 'free',
+    planId: null,
   },
   {
     name: 'Pro Monthly',
@@ -88,7 +89,7 @@ export default function BillingPage() {
     }, []);
 
     useEffect(() => {
-        if (!process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || !process.env.NEXT_PUBLIC_RAZORPAY_PLAN_ID_MONTHLY || !process.env.NEXT_PUBLIC_RAZORPAY_PLAN_ID_YEARLY) {
+        if (!process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || !process.env.NEXT_PUBLIC_RAZORPAY_PLAN_ID_MONTHLY || !process.env.NEXT_PUBLIC_RAZORPAY_PLAN_ID_YEARLY || !process.env.RAZORPAY_KEY_SECRET) {
             setIsEnvConfigured(false);
         }
     }, []);
@@ -107,25 +108,30 @@ export default function BillingPage() {
     }, [user]);
 
     const handlePayment = async (plan: typeof plans[number]) => {
+        setIsLoading(true);
         const schoolId = localStorage.getItem('schoolId') || user?.uid;
         if (!schoolId) {
              toast({ title: "Error", description: "You must be logged in to subscribe.", variant: "destructive" });
+             setIsLoading(false);
              return;
         }
 
         const razorpayKeyId = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID;
         if (!razorpayKeyId) {
-            toast({ title: "Configuration Error", description: "Razorpay Key ID is not set. Please check your .env file.", variant: "destructive" });
+            toast({ title: "Configuration Error", description: "Razorpay Key ID is not set. Please set NEXT_PUBLIC_RAZORPAY_KEY_ID in your .env file.", variant: "destructive" });
+            setIsLoading(false);
             return;
         }
 
         if (!plan.planId) {
-            toast({ title: "Configuration Error", description: `The Plan ID for ${plan.name} is not set. Please check your .env file.`, variant: "destructive" });
+            const envVarName = plan.planType === 'pro_monthly' ? 'NEXT_PUBLIC_RAZORPAY_PLAN_ID_MONTHLY' : 'NEXT_PUBLIC_RAZORPAY_PLAN_ID_YEARLY';
+            toast({ title: "Configuration Error", description: `The Plan ID for ${plan.name} is not set. Please set ${envVarName} in your .env file.`, variant: "destructive" });
+            setIsLoading(false);
             return;
         }
-
+        
         const successHandler = async (response: any) => {
-            setIsLoading(true);
+            setIsLoading(true); // Keep loading state during server action
             try {
                 await updateSubscription({
                     schoolId: schoolId,
@@ -144,6 +150,7 @@ export default function BillingPage() {
                 const errorMessage = error instanceof Error ? error.message : "An unknown error occurred.";
                 toast({ title: "Update Failed", description: `Your payment was successful but we failed to update your plan. Please contact support. Error: ${errorMessage}`, variant: "destructive" });
             } finally {
+                // This will be reached after the success handler completes
                 setIsLoading(false);
             }
         };
@@ -157,13 +164,13 @@ export default function BillingPage() {
             modal: {
                 ondismiss: function() {
                     console.log('Checkout form closed');
-                    setIsLoading(false);
+                    setIsLoading(false); // Stop loading if user closes the modal
                 }
             },
             prefill: {
-                name: schoolProfile?.name,
-                email: schoolProfile?.email,
-                contact: schoolProfile?.phone,
+                name: schoolProfile?.name || '',
+                email: schoolProfile?.email || '',
+                contact: schoolProfile?.phone || '',
             },
             notes: {
                 address: "BusCare Corporate Office",
@@ -175,8 +182,6 @@ export default function BillingPage() {
             }
         };
         
-        setIsLoading(true);
-
         if (!window.Razorpay) {
             toast({ title: "Error", description: "Razorpay SDK not loaded. Please check your internet connection and refresh.", variant: "destructive" });
             setIsLoading(false);
@@ -219,7 +224,8 @@ export default function BillingPage() {
             toast({ title: "Subscription Cancelled", description: "Your Pro plan has been cancelled. You will retain Pro features until the end of your billing period." });
         } catch (error) {
             console.error("Error cancelling subscription:", error);
-            toast({ title: "Cancellation Failed", description: "We could not cancel your subscription. Please contact support.", variant: "destructive" });
+            const errorMessage = error instanceof Error ? error.message : "An unknown error occurred.";
+            toast({ title: "Cancellation Failed", description: `We could not cancel your subscription. Please contact support. Error: ${errorMessage}`, variant: "destructive" });
         } finally {
             setIsLoading(false);
         }
