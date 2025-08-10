@@ -369,7 +369,7 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit, isProPlan }:
                 <FormItem><FormLabel>Driver's Phone</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
               )} />
               <FormField control={form.control} name="capacity" render={({ field }) => (
-                <FormItem><FormLabel>Capacity</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>
+                <FormItem><FormLabel>Max Sitting Capacity</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>
               )} />
               <FormField control={form.control} name="engineType" render={({ field }) => (
                 <FormItem>
