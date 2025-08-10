@@ -52,7 +52,7 @@ const baseFormSchemaDefinition = {
 
 const baseFormSchema = z.object(baseFormSchemaDefinition);
 
-const refinedBaseFormSchema = baseFormSchema.refine(data => {
+const refinedFormSchema = z.object(baseFormSchemaDefinition).refine(data => {
     if(data.driverPassword) {
         return data.driverPassword === data.driverConfirmPassword
     }
@@ -95,7 +95,7 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit, isProPlan }:
   const [showDriverConfirmPassword, setShowDriverConfirmPassword] = useState(false);
   const [busStopInput, setBusStopInput] = useState('');
 
-  const formSchema = busToEdit ? refinedBaseFormSchema : createBusSchema;
+  const formSchema = busToEdit ? refinedFormSchema : createBusSchema;
   type BusFormValues = z.infer<typeof formSchema>;
 
   const form = useForm<BusFormValues>({
@@ -110,8 +110,8 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit, isProPlan }:
       capacity: 40,
       model: '',
       engineType: 'diesel',
-      mileage: 50000,
-      averageDailyMileage: 100,
+      mileage: 0,
+      averageDailyMileage: 50,
       tireCondition: 'good',
       students: [],
       busStops: [],
@@ -145,8 +145,8 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit, isProPlan }:
         capacity: 40,
         model: '',
         engineType: 'diesel',
-        mileage: 50000,
-        averageDailyMileage: 100,
+        mileage: undefined,
+        averageDailyMileage: 50,
         tireCondition: 'good',
         students: [],
         busStops: [],
