@@ -63,7 +63,7 @@ const refinedFormSchema = z.object(baseFormSchemaDefinition).refine(data => {
 });
 
 
-const createBusSchema = baseFormSchema.extend({
+const createBusSchema = z.object(baseFormSchemaDefinition).extend({
     driverPassword: z.string().min(6, 'Driver password is required and must be at least 6 characters.'),
     driverConfirmPassword: z.string().min(6, 'Please confirm the password.'),
 }).refine(data => {
@@ -398,9 +398,6 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit, isProPlan }:
                   </Select>
                   <FormMessage />
                 </FormItem>
-              )} />
-              <FormField control={form.control} name="mileage" render={({ field }) => (
-                <FormItem><FormLabel>Mileage (km)</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>
               )} />
               <FormField control={form.control} name="averageDailyMileage" render={({ field }) => (
                 <FormItem><FormLabel>Avg. Daily Mileage (km)</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>
