@@ -50,7 +50,9 @@ const baseFormSchemaDefinition = {
   busStops: z.array(z.string()).optional(),
 };
 
-const baseFormSchema = z.object(baseFormSchemaDefinition).refine(data => {
+const baseFormSchema = z.object(baseFormSchemaDefinition);
+
+const refinedBaseFormSchema = baseFormSchema.refine(data => {
     if(data.driverPassword) {
         return data.driverPassword === data.driverConfirmPassword
     }
@@ -61,7 +63,7 @@ const baseFormSchema = z.object(baseFormSchemaDefinition).refine(data => {
 });
 
 
-const createBusSchema = z.object(baseFormSchemaDefinition).extend({
+const createBusSchema = baseFormSchema.extend({
     driverPassword: z.string().min(6, 'Driver password is required and must be at least 6 characters.'),
     driverConfirmPassword: z.string().min(6, 'Please confirm the password.'),
 }).refine(data => {
@@ -93,7 +95,7 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit, isProPlan }:
   const [showDriverConfirmPassword, setShowDriverConfirmPassword] = useState(false);
   const [busStopInput, setBusStopInput] = useState('');
 
-  const formSchema = busToEdit ? baseFormSchema : createBusSchema;
+  const formSchema = busToEdit ? refinedBaseFormSchema : createBusSchema;
   type BusFormValues = z.infer<typeof formSchema>;
 
   const form = useForm<BusFormValues>({
@@ -371,9 +373,9 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit, isProPlan }:
               )} />
               <FormField control={form.control} name="engineType" render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Engine Type</FormLabel>
+                  <FormLabel>Engine Fuel Type</FormLabel>
                   <Select onValueChange={field.onChange} defaultValue={field.value}>
-                    <FormControl><SelectTrigger><SelectValue placeholder="Select engine type" /></SelectTrigger></FormControl>
+                    <FormControl><SelectTrigger><SelectValue placeholder="Select engine fuel type" /></SelectTrigger></FormControl>
                     <SelectContent>
                       <SelectItem value="diesel">Diesel</SelectItem>
                       <SelectItem value="gasoline">Gasoline</SelectItem>
