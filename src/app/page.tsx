@@ -18,6 +18,8 @@ import {
   ClipboardList
 } from "lucide-react";
 import { ScrollReveal } from "@/components/ScrollReveal";
+import { useAuthState } from "react-firebase-hooks/auth";
+import { auth } from "@/lib/firebase/config";
 
 
 const whyChooseFeatures = [
@@ -114,6 +116,7 @@ const footerLinks = {
 };
 
 export default function LandingPage() {
+  const [user] = useAuthState(auth);
 
   return (
     <div className="min-h-screen bg-background text-foreground overflow-x-hidden">
@@ -140,19 +143,21 @@ export default function LandingPage() {
               </p>
             </ScrollReveal>
              <ScrollReveal yOffset={20} delay={0.2}>
-              <div className="flex justify-center items-center flex-wrap gap-4 pt-4">
-                <Button asChild size="lg" className="bg-gradient-to-r from-primary to-fuchsia-600 hover:from-primary/90 hover:to-fuchsia-600/90 text-white font-semibold rounded-lg px-6 py-3 transition-transform hover:scale-105 shadow-lg shadow-primary/20">
-                  <Link href="/signup">
-                    Get Started For Free
-                    <ArrowRight className="ml-2 h-5 w-5" />
-                  </Link>
-                </Button>
-                <Button asChild size="lg" variant="outline" className="bg-transparent border-muted-foreground/50 hover:bg-muted/50 hover:border-muted-foreground rounded-lg px-6 py-3 transition-transform hover:scale-105">
-                  <Link href="/signin">
-                    Sign In
-                  </Link>
-                </Button>
-              </div>
+              {!user && (
+                <div className="flex justify-center items-center flex-wrap gap-4 pt-4">
+                  <Button asChild size="lg" className="bg-gradient-to-r from-primary to-fuchsia-600 hover:from-primary/90 hover:to-fuchsia-600/90 text-white font-semibold rounded-lg px-6 py-3 transition-transform hover:scale-105 shadow-lg shadow-primary/20">
+                    <Link href="/signup">
+                      Get Started For Free
+                      <ArrowRight className="ml-2 h-5 w-5" />
+                    </Link>
+                  </Button>
+                  <Button asChild size="lg" variant="outline" className="bg-transparent border-muted-foreground/50 hover:bg-muted/50 hover:border-muted-foreground rounded-lg px-6 py-3 transition-transform hover:scale-105">
+                    <Link href="/signin">
+                      Sign In
+                    </Link>
+                  </Button>
+                </div>
+              )}
             </ScrollReveal>
           </section>
 
@@ -240,7 +245,7 @@ export default function LandingPage() {
                   poster="https://placehold.co/1280x720.png"
                   data-ai-hint="dashboard tutorial"
                 >
-                  <source src="https://cdn.pixabay.com/video/2023/04/19/160294-823678247_large.mp4" type="video/mp4" />
+                  <source src="https://cdn.pixabay.com/video/2024/05/27/211932_large.mp4" type="video/mp4" />
                   Your browser does not support the video tag.
                 </video>
               </div>
