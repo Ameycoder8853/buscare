@@ -40,7 +40,6 @@ const baseFormSchemaDefinition = {
   capacity: z.coerce.number().min(1, 'Capacity is required'),
   model: z.string().min(1, 'Model is required'),
   engineType: z.enum(['diesel', 'gasoline', 'electric']),
-  mileage: z.coerce.number().min(0, 'Mileage is required'),
   averageDailyMileage: z.coerce.number().min(0, 'Average daily mileage is required'),
   lastOilChange: z.date({ required_error: 'Last oil change date is required.' }),
   tireCondition: z.enum(['new', 'good', 'worn']),
@@ -48,9 +47,9 @@ const baseFormSchemaDefinition = {
   inspectionCertificateExpiry: z.date({ required_error: 'Inspection certificate expiry is required.' }),
   students: z.array(studentSchema).optional(),
   busStops: z.array(z.string()).optional(),
+  mileage: z.coerce.number().min(0, 'Mileage is required'),
 };
 
-const baseFormSchema = z.object(baseFormSchemaDefinition);
 
 const refinedFormSchema = z.object(baseFormSchemaDefinition).refine(data => {
     if(data.driverPassword) {
@@ -110,8 +109,7 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit, isProPlan }:
       capacity: 40,
       model: '',
       engineType: 'diesel',
-      mileage: 0,
-      averageDailyMileage: 50,
+      averageDailyMileage: 10,
       tireCondition: 'good',
       students: [],
       busStops: [],
@@ -133,6 +131,7 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit, isProPlan }:
         driverEmail: busToEdit.driverEmail || '',
         driverPassword: '', // Don't pre-fill password
         driverConfirmPassword: '',
+        mileage: busToEdit.mileage,
       });
     } else {
       form.reset({
@@ -145,8 +144,7 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit, isProPlan }:
         capacity: 40,
         model: '',
         engineType: 'diesel',
-        mileage: undefined,
-        averageDailyMileage: 50,
+        averageDailyMileage: 10,
         tireCondition: 'good',
         students: [],
         busStops: [],
@@ -154,6 +152,7 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit, isProPlan }:
         insuranceExpiry: undefined,
         inspectionCertificateExpiry: undefined,
         driverLicenseExpiry: undefined,
+        mileage: undefined,
       });
     }
   }, [busToEdit, form]);
@@ -398,6 +397,9 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit, isProPlan }:
                   </Select>
                   <FormMessage />
                 </FormItem>
+              )} />
+              <FormField control={form.control} name="mileage" render={({ field }) => (
+                <FormItem><FormLabel>Mileage (km)</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>
               )} />
               <FormField control={form.control} name="averageDailyMileage" render={({ field }) => (
                 <FormItem><FormLabel>Avg. Daily Mileage (km)</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>
