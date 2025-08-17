@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useForm, FormProvider } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -78,7 +78,7 @@ export default function AddBusPage() {
 
   const isProPlan = schoolProfile?.plan?.startsWith('pro_') && schoolProfile?.subscriptionStatus === 'active';
 
-  useState(() => {
+  useEffect(() => {
     if (user) {
         const schoolId = localStorage.getItem('schoolId') || user.uid;
         const unsub = onSnapshot(doc(db, "schools", schoolId), (doc) => {
@@ -88,7 +88,7 @@ export default function AddBusPage() {
         });
         return () => unsub();
     }
-  });
+  }, [user]);
   
   const methods = useForm<AddBusFormValues>({
     resolver: zodResolver(formSchema),
