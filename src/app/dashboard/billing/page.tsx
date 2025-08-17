@@ -112,7 +112,7 @@ export default function BillingPage() {
 
         try {
             // Step 1: Create a subscription on the server
-            const subscriptionResult = await createSubscription({ planId: plan.planId });
+            const subscriptionResult = await createSubscription({ planId: plan.planId, planType: plan.planType });
             
             if ('error' in subscriptionResult) {
                 throw new Error(subscriptionResult.error);

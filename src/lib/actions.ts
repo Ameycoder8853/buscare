@@ -13,10 +13,11 @@ import Razorpay from 'razorpay';
 
 interface CreateSubscriptionArgs {
     planId: string;
+    planType: string;
 }
 
 export async function createSubscription(args: CreateSubscriptionArgs): Promise<{ id: string } | { error: string }> {
-    const { planId } = args;
+    const { planId, planType } = args;
     const keyId = process.env.RAZORPAY_KEY_ID;
     const keySecret = process.env.RAZORPAY_KEY_SECRET;
 
@@ -29,20 +30,25 @@ export async function createSubscription(args: CreateSubscriptionArgs): Promise<
             key_id: keyId,
             key_secret: keySecret,
         });
+        
+        const total_count = planType === 'pro_yearly' ? 1 : 12;
 
         const subscription = await instance.subscriptions.create({
             plan_id: planId,
             customer_notify: 1,
-            total_count: 12, // For a yearly plan, you can adjust this
+            total_count: total_count,
         });
 
         return { id: subscription.id };
-    } catch (error) {
+    } catch (error: any) {
         console.error("Error creating Razorpay subscription:", error);
-        if (error instanceof Error) {
-            return { error: `Failed to create subscription: ${error.message}` };
+        let errorMessage = "An unknown error occurred while creating the subscription.";
+         if (error.error && error.error.description) {
+            errorMessage = `Razorpay Error: ${error.error.description}`;
+        } else if (error instanceof Error) {
+            errorMessage = `Failed to create subscription: ${error.message}`;
         }
-        return { error: "An unknown error occurred while creating the subscription." };
+        return { error: errorMessage };
     }
 }
 
