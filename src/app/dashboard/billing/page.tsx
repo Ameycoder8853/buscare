@@ -43,7 +43,7 @@ const plans = [
       'Priority Support',
     ],
     isPopular: true,
-    planId: process.env.NEXT_PUBLIC_RAZORPAY_PLAN_ID_MONTHLY,
+    planId: 'plan_R6Srp0n4bn6qPu', // Hardcoded for testing
     planType: 'pro_monthly',
   },
   {
@@ -58,7 +58,7 @@ const plans = [
         'Team Management',
         'Priority Support',
     ],
-    planId: process.env.NEXT_PUBLIC_RAZORPAY_PLAN_ID_YEARLY,
+    planId: 'plan_R6Ss7DAiGVy2A6', // Hardcoded for testing
     planType: 'pro_yearly',
   },
 ];
@@ -157,23 +157,7 @@ export default function BillingPage() {
             rzp.open();
         }
 
-        toast({
-            title: "Confirm Plan ID",
-            description: (
-                <div>
-                    <p>You are about to subscribe using Plan ID:</p>
-                    <p className="font-mono bg-muted p-2 rounded-md my-2 text-xs break-all">{plan.planId || 'N/A'}</p>
-                    <p>Please ensure this ID matches the correct plan in your Razorpay dashboard.</p>
-                </div>
-            ),
-            action: (
-                <div className="flex flex-col gap-2 w-full">
-                     <Button onClick={() => proceedWithPayment()}>Proceed</Button>
-                     <Button variant="outline" onClick={() => {}}>Cancel</Button>
-                </div>
-            ),
-            duration: Infinity,
-        });
+        proceedWithPayment();
     };
     
     const handleCancelSubscription = async () => {
