@@ -43,18 +43,22 @@ const formSchema = z.object({
   inspectionCertificateExpiry: z.date({ required_error: 'Inspection certificate expiry date is required.' }),
   busStops: z.array(z.string()).optional(),
   
-  // Step 2: Driver Details
-  driver: z.string().min(1, 'Driver name is required'),
-  driverEmail: z.string().email("Driver's email is required."),
-  driverPassword: z.string().min(6, 'Driver password is required and must be at least 6 characters.'),
-  driverConfirmPassword: z.string().min(6, 'Please confirm the password.'),
-  driverPhoneNumber: z.string().min(1, "Driver's phone number is required"),
-  driverLicenseExpiry: z.date({ required_error: "Driver's license expiry date is required." }),
+  // Step 2: Driver Details (All optional)
+  driver: z.string().optional(),
+  driverEmail: z.string().optional(),
+  driverPassword: z.string().optional(),
+  driverConfirmPassword: z.string().optional(),
+  driverPhoneNumber: z.string().optional(),
+  driverLicenseExpiry: z.date().optional(),
 
   // Step 3: Student Details
   students: z.array(studentSchema).optional(),
 }).refine(data => {
-    return data.driverPassword === data.driverConfirmPassword
+    // Only validate passwords if driver password is provided
+    if (data.driverPassword) {
+        return data.driverPassword === data.driverConfirmPassword;
+    }
+    return true;
 }, {
     message: "Passwords don't match",
     path: ["driverConfirmPassword"],
@@ -124,7 +128,8 @@ export default function AddBusPage() {
     if (currentStep === STEPS.BUS_DETAILS) {
         fieldsToValidate = ['busNumber', 'model', 'capacity', 'mileage', 'engineType', 'averageDailyMileage', 'lastOilChange', 'tireCondition', 'insuranceExpiry', 'inspectionCertificateExpiry', 'yearOfManufacturing'];
     } else if (currentStep === STEPS.DRIVER_DETAILS) {
-        fieldsToValidate = ['driver', 'driverEmail', 'driverPassword', 'driverConfirmPassword', 'driverPhoneNumber', 'driverLicenseExpiry'];
+        // Driver details are optional, so we dont need to validate them to proceed.
+        // We can add validation here if some driver fields become mandatory.
     }
 
     const isValid = await trigger(fieldsToValidate);
@@ -138,6 +143,15 @@ export default function AddBusPage() {
   };
 
   const onSubmit = async (values: AddBusFormValues) => {
+    // Before submitting, we need to validate the mandatory fields of the first step,
+    // as the user can now submit from any step.
+    const isBusDetailsValid = await trigger(['busNumber', 'model', 'capacity', 'mileage', 'engineType', 'averageDailyMileage', 'lastOilChange', 'tireCondition', 'insuranceExpiry', 'inspectionCertificateExpiry', 'yearOfManufacturing']);
+    if (!isBusDetailsValid) {
+        toast({ title: "Incomplete Bus Details", description: "Please complete the required fields in Step 1.", variant: "destructive"});
+        setCurrentStep(STEPS.BUS_DETAILS);
+        return;
+    }
+
     setIsSaving(true);
     const schoolId = localStorage.getItem('schoolId') || user?.uid;
     if (!schoolId) {
@@ -158,17 +172,19 @@ export default function AddBusPage() {
                     { task: 'Inspection Renewal', dueDate: format(values.inspectionCertificateExpiry, 'yyyy-MM-dd'), priority: 'High' },
                 ]
             };
-            toast({
-                title: 'Basic Schedule Generated',
-                description: (
-                    <p>
-                        <Link href="/dashboard/billing" className="font-bold text-primary underline">
-                        Upgrade to a Pro plan
-                        </Link>
-                        {' '}for AI-powered maintenance scheduling.
-                    </p>
-                ),
-            });
+            if(busToEdit && !busToEdit.maintenanceSchedule) {
+                toast({
+                    title: 'Basic Schedule Generated',
+                    description: (
+                        <p>
+                            <Link href="/dashboard/billing" className="font-bold text-primary underline">
+                            Upgrade to a Pro plan
+                            </Link>
+                            {' '}for AI-powered maintenance scheduling.
+                        </p>
+                    ),
+                });
+            }
         } else {
              const { driverConfirmPassword, driverPassword, students, ...aiInputValues } = values;
              const aiInput = {
@@ -186,21 +202,27 @@ export default function AddBusPage() {
         completed: false,
       }));
 
-      await addDoc(collection(db, 'drivers'), {
-        email: values.driverEmail,
-        password: values.driverPassword,
-        driverName: values.driver,
-        schoolId: schoolId,
-      });
-
+      // Add driver only if email and password are provided
+      if (values.driverEmail && values.driverPassword) {
+         await addDoc(collection(db, 'drivers'), {
+            email: values.driverEmail,
+            password: values.driverPassword,
+            driverName: values.driver,
+            schoolId: schoolId,
+        });
+      }
+      
       if (values.students) {
         for (const student of values.students) {
-          await addDoc(collection(db, 'parents'), {
-            email: student.parentEmail,
-            password: student.password,
-            studentName: student.name,
-            schoolId: schoolId,
-          });
+          // Add parent only if email and password are provided
+          if(student.parentEmail && student.password) {
+             await addDoc(collection(db, 'parents'), {
+                email: student.parentEmail,
+                password: student.password,
+                studentName: student.name,
+                schoolId: schoolId,
+            });
+          }
         }
       }
       
@@ -211,7 +233,7 @@ export default function AddBusPage() {
         lastOilChange: format(values.lastOilChange, 'yyyy-MM-dd'),
         insuranceExpiry: format(values.insuranceExpiry, 'yyyy-MM-dd'),
         inspectionCertificateExpiry: format(values.inspectionCertificateExpiry, 'yyyy-MM-dd'),
-        driverLicenseExpiry: format(values.driverLicenseExpiry, 'yyyy-MM-dd'),
+        driverLicenseExpiry: values.driverLicenseExpiry ? format(values.driverLicenseExpiry, 'yyyy-MM-dd') : '',
         maintenanceSchedule: newMaintenanceSchedule,
         students: values.students?.map(({ password, ...s }) => s) || [],
         busStops: values.busStops || [],
@@ -280,23 +302,26 @@ export default function AddBusPage() {
                 {currentStep === STEPS.DRIVER_DETAILS && <DriverDetailsStep />}
                 {currentStep === STEPS.STUDENT_DETAILS && <StudentDetailsStep />}
                 
-                <div className="flex justify-between mt-8">
-                  {currentStep > STEPS.BUS_DETAILS ? (
-                    <Button type="button" variant="outline" onClick={handleBack} disabled={isSaving}>
-                      Back
-                    </Button>
-                  ) : <div />}
+                <div className="flex justify-between items-center mt-8">
+                  <div>
+                    {currentStep > STEPS.BUS_DETAILS && (
+                        <Button type="button" variant="outline" onClick={handleBack} disabled={isSaving}>
+                        Back
+                        </Button>
+                    )}
+                  </div>
 
-                  {currentStep < STEPS.STUDENT_DETAILS ? (
-                    <Button type="button" onClick={handleNext} disabled={isSaving}>
-                      Next
-                    </Button>
-                  ) : (
+                  <div className="flex gap-2">
+                    {currentStep < STEPS.STUDENT_DETAILS && (
+                        <Button type="button" onClick={handleNext} disabled={isSaving}>
+                        Next
+                        </Button>
+                    )}
                     <Button type="submit" disabled={isSaving}>
                       {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
                       Finish & Save Bus
                     </Button>
-                  )}
+                  </div>
                 </div>
               </form>
             </FormProvider>
