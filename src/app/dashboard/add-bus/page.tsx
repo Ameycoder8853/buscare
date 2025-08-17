@@ -40,7 +40,7 @@ const formSchema = z.object({
   lastOilChange: z.date({ required_error: 'Last oil change date is required.' }),
   tireCondition: z.enum(['new', 'good', 'worn']),
   insuranceExpiry: z.date({ required_error: 'Insurance expiry date is required.' }),
-  inspectionCertificateExpiry: z.date({ required_error: 'Inspection certificate expiry is required.' }),
+  inspectionCertificateExpiry: z.date({ required_error: 'Inspection certificate expiry date is required.' }),
   busStops: z.array(z.string()).optional(),
   
   // Step 2: Driver Details
@@ -99,10 +99,20 @@ export default function AddBusPage() {
   const methods = useForm<AddBusFormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
+      busNumber: '',
+      model: '',
+      capacity: 40,
+      mileage: 0,
       engineType: 'diesel',
+      averageDailyMileage: 0,
       tireCondition: 'good',
-      students: [],
       busStops: [],
+      driver: '',
+      driverEmail: '',
+      driverPassword: '',
+      driverConfirmPassword: '',
+      driverPhoneNumber: '',
+      students: [],
       yearOfManufacturing: new Date().getFullYear(),
     },
   });
