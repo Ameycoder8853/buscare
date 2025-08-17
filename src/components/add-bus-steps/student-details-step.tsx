@@ -48,6 +48,15 @@ export default function StudentDetailsStep() {
         const parentPassword = parentPasswordInput.trim();
         const parentConfirmPassword = parentConfirmPasswordInput.trim();
 
+        if (!studentName || !parentEmail || !parentPassword || !parentConfirmPassword) {
+            toast({
+                variant: 'destructive',
+                title: 'Missing Information',
+                description: 'Please fill out all fields to add a student.',
+            });
+            return;
+        }
+
         if(parentPassword !== parentConfirmPassword) {
             toast({
                 variant: 'destructive',
