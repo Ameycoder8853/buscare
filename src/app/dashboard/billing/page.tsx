@@ -12,7 +12,7 @@ import { doc, onSnapshot } from 'firebase/firestore';
 import { db } from '@/lib/firebase/config';
 import { useAuthState } from 'react-firebase-hooks/auth';
 import { auth } from '@/lib/firebase/config';
-import { updateSubscription, cancelSubscription } from '@/lib/actions';
+import { updateSubscription, cancelSubscription, createSubscription } from '@/lib/actions';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Alert, AlertTitle, AlertDescription as AlertDescriptionComponent } from '@/components/ui/alert';
 
@@ -102,29 +102,31 @@ export default function BillingPage() {
     }, [user]);
 
     const handlePayment = async (plan: typeof plans[number]) => {
-        const proceedWithPayment = () => {
-            const schoolId = localStorage.getItem('schoolId') || user?.uid;
-            if (!schoolId || !user || !plan.planId) {
-                toast({ title: "Error", description: "Could not initiate payment. User or plan not found.", variant: "destructive" });
-                return;
+        setIsLoading(true);
+        const schoolId = localStorage.getItem('schoolId') || user?.uid;
+        if (!schoolId || !user || !plan.planId) {
+            toast({ title: "Error", description: "Could not initiate payment. User or plan not found.", variant: "destructive" });
+            setIsLoading(false);
+            return;
+        }
+
+        try {
+            // Step 1: Create a subscription on the server
+            const subscriptionResult = await createSubscription({ planId: plan.planId });
+            
+            if ('error' in subscriptionResult) {
+                throw new Error(subscriptionResult.error);
             }
 
+            const subscription_id = subscriptionResult.id;
+
+            // Step 2: Open Razorpay Checkout with the subscription_id
             const options = {
                 key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
-                plan_id: plan.planId,
+                subscription_id: subscription_id,
                 name: "BusCare Pro",
                 description: `Subscription for ${plan.name}`,
-                notes: {
-                    schoolId: schoolId,
-                    planType: plan.planType,
-                },
-                prefill: {
-                    name: schoolProfile?.name || 'School Admin',
-                    email: user.email,
-                    contact: schoolProfile?.phone || '',
-                },
                 handler: async function (response: any) {
-                    setIsLoading(true);
                     try {
                         await updateSubscription({
                             schoolId: schoolId,
@@ -143,9 +145,12 @@ export default function BillingPage() {
                             title: 'Payment Verification Failed',
                             description: err.message || 'An error occurred while updating your subscription.',
                         });
-                    } finally {
-                        setIsLoading(false);
                     }
+                },
+                prefill: {
+                    name: schoolProfile?.name || 'School Admin',
+                    email: user.email,
+                    contact: schoolProfile?.phone || '',
                 },
                 theme: {
                     color: "#16A34A"
@@ -154,9 +159,16 @@ export default function BillingPage() {
             
             const rzp = new window.Razorpay(options);
             rzp.open();
-        }
 
-        proceedWithPayment();
+        } catch (error: any) {
+             toast({
+                variant: 'destructive',
+                title: 'Subscription Error',
+                description: error.message || 'Could not create a subscription. Please try again.',
+            });
+        } finally {
+            setIsLoading(false);
+        }
     };
     
     const handleCancelSubscription = async () => {
@@ -263,5 +275,3 @@ export default function BillingPage() {
     </div>
   );
 }
-
-    

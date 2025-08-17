@@ -9,6 +9,43 @@ import { add } from "date-fns";
 import crypto from "crypto";
 import { getAuth } from 'firebase-admin/auth';
 import { getAdminApp } from "./firebase/admin-config";
+import Razorpay from 'razorpay';
+
+interface CreateSubscriptionArgs {
+    planId: string;
+}
+
+export async function createSubscription(args: CreateSubscriptionArgs): Promise<{ id: string } | { error: string }> {
+    const { planId } = args;
+    const keyId = process.env.RAZORPAY_KEY_ID;
+    const keySecret = process.env.RAZORPAY_KEY_SECRET;
+
+    if (!keyId || !keySecret) {
+        return { error: 'Razorpay API keys are not configured on the server.' };
+    }
+
+    try {
+        const instance = new Razorpay({
+            key_id: keyId,
+            key_secret: keySecret,
+        });
+
+        const subscription = await instance.subscriptions.create({
+            plan_id: planId,
+            customer_notify: 1,
+            total_count: 12, // For a yearly plan, you can adjust this
+        });
+
+        return { id: subscription.id };
+    } catch (error) {
+        console.error("Error creating Razorpay subscription:", error);
+        if (error instanceof Error) {
+            return { error: `Failed to create subscription: ${error.message}` };
+        }
+        return { error: "An unknown error occurred while creating the subscription." };
+    }
+}
+
 
 // This is a placeholder for a real API call to Razorpay
 // In a real app, this would be an SDK call to `razorpay.subscriptions.cancel`
@@ -22,7 +59,7 @@ interface UpdateSubscriptionArgs {
     schoolId: string;
     plan: string;
     razorpayPaymentId: string;
-    razorpaySubscriptionId?: string; // Made optional for robustness
+    razorpaySubscriptionId: string;
     razorpaySignature: string;
 }
 
