@@ -20,6 +20,7 @@ const plans = [
   {
     name: 'Free',
     price: '₹0',
+    amount: 0,
     period: 'Forever',
     description: 'For schools just getting started.',
     features: [
@@ -33,6 +34,7 @@ const plans = [
   {
     name: 'Pro Monthly',
     price: '₹2000',
+    amount: 200000,
     period: '/ month',
     description: 'For growing schools that need more power.',
     features: [
@@ -49,6 +51,7 @@ const plans = [
   {
     name: 'Pro Yearly',
     price: '₹20,000',
+    amount: 2000000,
     period: '/ year',
     description: 'For established schools saving on a yearly plan.',
     features: [
@@ -149,6 +152,8 @@ export default function BillingPage() {
         
         const options = {
             key: razorpayKeyId,
+            amount: plan.amount,
+            currency: 'INR',
             plan_id: plan.planId,
             name: "BusCare",
             description: `BusCare ${plan.name} Subscription`,
