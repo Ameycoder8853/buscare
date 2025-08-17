@@ -24,7 +24,7 @@ import { doc, onSnapshot } from 'firebase/firestore';
 
 const studentSchema = z.object({
   name: z.string().min(1, "Student name can't be empty"),
-  parentEmail: z.string().email("Invalid email for parent"),
+  parentEmail: z.string().email("Invalid email address."),
   password: z.string().min(6, 'Password must be at least 6 characters'),
   parentPhoneNumber: z.string().regex(/^\d{10}$/, 'Must be a valid 10-digit Indian mobile number.'),
 });
@@ -46,7 +46,7 @@ const formSchema = z.object({
   
   // Step 2: Driver Details
   driver: z.string().min(1, "Driver name is required"),
-  driverEmail: z.string().email("Invalid email for driver"),
+  driverEmail: z.string().email("Invalid email address."),
   driverPassword: z.string().min(6, "Password must be at least 6 characters"),
   driverConfirmPassword: z.string().min(6, "Password must be at least 6 characters"),
   driverPhoneNumber: z.string().regex(/^\d{10}$/, 'Must be a valid 10-digit Indian mobile number.'),

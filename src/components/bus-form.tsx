@@ -25,7 +25,7 @@ import { PhoneNumberInput } from './ui/phone-number-input';
 
 const studentSchema = z.object({
   name: z.string().min(1, "Student name can't be empty"),
-  parentEmail: z.string().email("Invalid email for parent"),
+  parentEmail: z.string().email("Invalid email address."),
   parentPhoneNumber: z.string().regex(/^\d{10}$/, 'Must be a valid 10-digit Indian mobile number.'),
 });
 

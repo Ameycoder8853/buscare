@@ -18,6 +18,25 @@ import { Separator } from '@/components/ui/separator';
 import { sendVerificationEmail } from '@/lib/actions';
 import { add } from 'date-fns';
 import { PhoneNumberInput } from '@/components/ui/phone-number-input';
+import { z } from 'zod';
+
+const signupSchema = z.object({
+    schoolName: z.string().min(1, 'School name is required.'),
+    email: z.string().email('Invalid email address.'),
+    password: z.string().min(6, 'Password must be at least 6 characters.'),
+    confirmPassword: z.string().min(6, 'Password must be at least 6 characters.'),
+    address: z.string().min(1, 'Address is required.'),
+    city: z.string().min(1, 'City is required.'),
+    pincode: z.string().min(6, 'Pincode must be 6 digits.').max(6, 'Pincode must be 6 digits.'),
+    district: z.string().min(1, 'District is required.'),
+    principalName: z.string().min(1, "Principal's name is required."),
+    principalPhoneNumber: z.string().regex(/^\d{10}$/, 'Must be a valid 10-digit Indian mobile number.'),
+    phone: z.string().regex(/^\d{10}$/, 'Must be a valid 10-digit Indian mobile number.'),
+}).refine(data => data.password === data.confirmPassword, {
+  message: "Passwords don't match",
+  path: ["confirmPassword"],
+});
+
 
 export default function RegisterPage() {
   const [email, setEmail] = useState('');
@@ -77,23 +96,23 @@ export default function RegisterPage() {
 
   const handleSignUp = async (e: FormEvent) => {
     e.preventDefault();
-    if (password !== confirmPassword) {
-      toast({
-        variant: 'destructive',
-        title: 'Passwords do not match',
-        description: 'Please re-enter your passwords.',
-      });
-      return;
-    }
-    const phoneRegex = /^\d{10}$/;
-    if (!phoneRegex.test(phone) || !phoneRegex.test(principalPhoneNumber)) {
+
+    const formData = {
+        schoolName, email, password, confirmPassword, address, city, pincode, district, principalName, principalPhoneNumber, phone
+    };
+
+    const result = signupSchema.safeParse(formData);
+
+    if (!result.success) {
+        const firstError = result.error.errors[0];
         toast({
             variant: 'destructive',
-            title: 'Invalid Phone Number',
-            description: 'Please enter a valid 10-digit Indian mobile number.',
+            title: `Invalid Input: ${firstError.path[0]}`,
+            description: firstError.message,
         });
         return;
     }
+
     try {
       const res = await createUserWithEmailAndPassword(email, password);
       if (res) {
@@ -111,14 +130,15 @@ export default function RegisterPage() {
         });
         
         const verificationResult = await sendVerificationEmail(email);
-        if (!verificationResult.success) {
-            toast({
+        if (verificationResult.success) {
+             router.push('/auth/verify-email');
+        } else {
+             toast({
                 variant: 'destructive',
                 title: 'Could not send verification email',
-                description: verificationResult.error,
+                description: verificationResult.error || 'Please try again later.',
             });
         }
-        router.push('/auth/verify-email');
       }
     } catch (e) {
       console.error(e);
