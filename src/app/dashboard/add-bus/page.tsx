@@ -172,19 +172,17 @@ export default function AddBusPage() {
                     { task: 'Inspection Renewal', dueDate: format(values.inspectionCertificateExpiry, 'yyyy-MM-dd'), priority: 'High' },
                 ]
             };
-            if(busToEdit && !busToEdit.maintenanceSchedule) {
-                toast({
-                    title: 'Basic Schedule Generated',
-                    description: (
-                        <p>
-                            <Link href="/dashboard/billing" className="font-bold text-primary underline">
-                            Upgrade to a Pro plan
-                            </Link>
-                            {' '}for AI-powered maintenance scheduling.
-                        </p>
-                    ),
-                });
-            }
+            toast({
+                title: 'Basic Schedule Generated',
+                description: (
+                    <p>
+                        <Link href="/dashboard/billing" className="font-bold text-primary underline">
+                        Upgrade to a Pro plan
+                        </Link>
+                        {' '}for AI-powered maintenance scheduling.
+                    </p>
+                ),
+            });
         } else {
              const { driverConfirmPassword, driverPassword, students, ...aiInputValues } = values;
              const aiInput = {
@@ -330,3 +328,5 @@ export default function AddBusPage() {
     </div>
   );
 }
+
+    
