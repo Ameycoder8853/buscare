@@ -22,7 +22,7 @@ interface UpdateSubscriptionArgs {
     schoolId: string;
     plan: string;
     razorpayPaymentId: string;
-    razorpaySubscriptionId?: string; // This is now optional
+    razorpaySubscriptionId: string;
     razorpaySignature: string;
 }
 
@@ -35,17 +35,12 @@ export async function updateSubscription(args: UpdateSubscriptionArgs) {
         throw new Error("Razorpay Key Secret is not configured on the server. Please set `RAZORPAY_KEY_SECRET` in your .env file.");
     }
     
-    // In a real app, you would use a webhook to securely get the subscription ID 
-    // and verify the payload. For this demo, we'll trust the client-side info
-    // but this is not secure for production.
     const shasum = crypto.createHmac('sha256', keySecret);
     shasum.update(`${razorpayPaymentId}|${razorpaySubscriptionId}`);
     const digest = shasum.digest('hex');
 
-    if (digest !== razorpaySignature && razorpaySubscriptionId) {
-       // Only validate if subscription ID is present, as plan_id flow is different
-       // throw new Error("Invalid Razorpay signature. Payment could not be verified.");
-       console.warn("Signature validation failed or skipped. In a real app, this should be a hard error.");
+    if (digest !== razorpaySignature) {
+       throw new Error("Invalid Razorpay signature. Payment could not be verified.");
     }
 
 
@@ -63,7 +58,7 @@ export async function updateSubscription(args: UpdateSubscriptionArgs) {
 
     const subscriptionData = {
         plan: plan,
-        subscriptionId: razorpaySubscriptionId || `sub_demo_${crypto.randomBytes(8).toString('hex')}`,
+        subscriptionId: razorpaySubscriptionId,
         paymentId: razorpayPaymentId,
         subscriptionStatus: 'active',
         subscriptionEndDate: endDate.toISOString(),

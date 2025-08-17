@@ -152,9 +152,7 @@ export default function BillingPage() {
         
         const options = {
             key: razorpayKeyId,
-            amount: plan.amount,
-            currency: 'INR',
-            plan_id: plan.planId,
+            subscription_id: plan.planId,
             name: "BusCare",
             description: `BusCare ${plan.name} Subscription`,
             handler: successHandler,
