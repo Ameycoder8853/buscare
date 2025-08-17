@@ -84,6 +84,15 @@ export default function RegisterPage() {
       });
       return;
     }
+    const phoneRegex = /^[6-9]\d{9}$/;
+    if (!phoneRegex.test(phone) || !phoneRegex.test(principalPhoneNumber)) {
+        toast({
+            variant: 'destructive',
+            title: 'Invalid Phone Number',
+            description: 'Please enter a valid 10-digit Indian mobile number.',
+        });
+        return;
+    }
     try {
       const res = await createUserWithEmailAndPassword(email, password);
       if (res) {
@@ -194,7 +203,7 @@ export default function RegisterPage() {
                     </div>
                      <div className="space-y-2 md:col-span-2">
                         <Label htmlFor="phone">School Phone Number</Label>
-                        <Input id="phone" type="tel" placeholder="080-12345678" required value={phone} onChange={e => setPhone(e.target.value)} />
+                        <Input id="phone" type="tel" placeholder="9876543210" required value={phone} onChange={e => setPhone(e.target.value)} />
                     </div>
                 </div>
               </div>

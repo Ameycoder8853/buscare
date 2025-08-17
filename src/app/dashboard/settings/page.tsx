@@ -32,13 +32,13 @@ const managerFormSchema = z.object({
 const profileFormSchema = z.object({
     name: z.string().min(1, 'School name is required.'),
     email: z.string().email('Invalid email address.'),
-    phone: z.string().min(1, 'School phone number is required.'),
+    phone: z.string().regex(/^[6-9]\d{9}$/, 'Must be a valid 10-digit Indian mobile number'),
     address: z.string().min(1, 'Address is required.'),
     city: z.string().min(1, 'City is required.'),
     district: z.string().min(1, 'District is required.'),
     pincode: z.string().min(1, 'Pincode is required.'),
     principalName: z.string().min(1, "Principal's name is required."),
-    principalPhoneNumber: z.string().min(1, "Principal's phone number is required."),
+    principalPhoneNumber: z.string().regex(/^[6-9]\d{9}$/, 'Must be a valid 10-digit Indian mobile number'),
     photoURL: z.string().optional(),
 });
 

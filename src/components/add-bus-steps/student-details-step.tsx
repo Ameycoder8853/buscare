@@ -18,6 +18,7 @@ const studentSchema = z.object({
   name: z.string().min(1, "Student name can't be empty"),
   parentEmail: z.string().email("Invalid email for parent"),
   password: z.string().min(6, 'Password must be at least 6 characters'),
+  parentPhoneNumber: z.string().regex(/^[6-9]\d{9}$/, 'Must be a valid 10-digit Indian mobile number'),
 });
 
 export default function StudentDetailsStep() {
@@ -27,6 +28,7 @@ export default function StudentDetailsStep() {
     const [parentEmailInput, setParentEmailInput] = useState('');
     const [parentPasswordInput, setParentPasswordInput] = useState('');
     const [parentConfirmPasswordInput, setParentConfirmPasswordInput] = useState('');
+    const [parentPhoneNumberInput, setParentPhoneNumberInput] = useState('');
     const [showParentPassword, setShowParentPassword] = useState(false);
     const [showParentConfirmPassword, setShowParentConfirmPassword] = useState(false);
 
@@ -47,8 +49,9 @@ export default function StudentDetailsStep() {
         const parentEmail = parentEmailInput.trim();
         const parentPassword = parentPasswordInput.trim();
         const parentConfirmPassword = parentConfirmPasswordInput.trim();
+        const parentPhoneNumber = parentPhoneNumberInput.trim();
 
-        if (!studentName || !parentEmail || !parentPassword || !parentConfirmPassword) {
+        if (!studentName || !parentEmail || !parentPassword || !parentConfirmPassword || !parentPhoneNumber) {
             toast({
                 variant: 'destructive',
                 title: 'Missing Information',
@@ -65,15 +68,16 @@ export default function StudentDetailsStep() {
             return;
         }
 
-        const result = studentSchema.safeParse({ name: studentName, parentEmail: parentEmail, password: parentPassword });
+        const result = studentSchema.safeParse({ name: studentName, parentEmail: parentEmail, password: parentPassword, parentPhoneNumber: parentPhoneNumber });
 
         if (result.success) {
             const currentStudents = watch('students') || [];
-            setValue('students', [...currentStudents, { name: studentName, parentEmail: parentEmail, password: parentPassword }]);
+            setValue('students', [...currentStudents, { name: studentName, parentEmail: parentEmail, password: parentPassword, parentPhoneNumber: parentPhoneNumber }]);
             setStudentNameInput('');
             setParentEmailInput('');
             setParentPasswordInput('');
             setParentConfirmPasswordInput('');
+            setParentPhoneNumberInput('');
         } else {
             const error = result.error.errors[0].message;
             toast({
@@ -104,7 +108,11 @@ export default function StudentDetailsStep() {
                   </div>
                   <div className="space-y-1">
                     <FormLabel className="text-xs">Parent's Email</FormLabel>
-                    <Input value={parentEmailInput} onChange={(e) => setParentEmailInput(e.target.value)} placeholder="Parent's Email"/>
+                    <Input type="email" value={parentEmailInput} onChange={(e) => setParentEmailInput(e.target.value)} placeholder="Parent's Email"/>
+                  </div>
+                  <div className="space-y-1">
+                    <FormLabel className="text-xs">Parent's Phone</FormLabel>
+                    <Input type="tel" value={parentPhoneNumberInput} onChange={(e) => setParentPhoneNumberInput(e.target.value)} placeholder="Parent's Phone Number"/>
                   </div>
                    <div className="space-y-1">
                     <FormLabel className="text-xs">Parent's Password</FormLabel>
@@ -115,7 +123,7 @@ export default function StudentDetailsStep() {
                         </Button>
                     </div>
                   </div>
-                   <div className="space-y-1">
+                   <div className="space-y-1 sm:col-span-2">
                     <FormLabel className="text-xs">Confirm Parent's Password</FormLabel>
                     <div className="relative">
                         <Input value={parentConfirmPasswordInput} onChange={(e) => setParentConfirmPasswordInput(e.target.value)} placeholder="Confirm parent's password" type={showParentConfirmPassword ? 'text' : 'password'}/>

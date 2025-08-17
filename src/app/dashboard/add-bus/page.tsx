@@ -26,6 +26,7 @@ const studentSchema = z.object({
   name: z.string().min(1, "Student name can't be empty"),
   parentEmail: z.string().email("Invalid email for parent"),
   password: z.string().min(6, 'Password must be at least 6 characters'),
+  parentPhoneNumber: z.string().regex(/^[6-9]\d{9}$/, 'Must be a valid 10-digit Indian mobile number'),
 });
 
 const formSchema = z.object({
@@ -48,7 +49,7 @@ const formSchema = z.object({
   driverEmail: z.string().email("Invalid email for driver"),
   driverPassword: z.string().min(6, "Password must be at least 6 characters"),
   driverConfirmPassword: z.string().min(6, "Password must be at least 6 characters"),
-  driverPhoneNumber: z.string().min(1, "Driver phone number is required"),
+  driverPhoneNumber: z.string().regex(/^[6-9]\d{9}$/, 'Must be a valid 10-digit Indian mobile number'),
   driverLicenseExpiry: z.date({ required_error: "Driver's license expiry date is required." }),
 
   // Step 3: Student Details
@@ -204,6 +205,7 @@ export default function AddBusPage() {
                 email: student.parentEmail,
                 password: student.password,
                 studentName: student.name,
+                phoneNumber: student.parentPhoneNumber,
                 schoolId: schoolId,
             });
           }

@@ -25,12 +25,13 @@ import { ScrollArea } from './ui/scroll-area';
 const studentSchema = z.object({
   name: z.string().min(1, "Student name can't be empty"),
   parentEmail: z.string().email("Invalid email for parent"),
+  parentPhoneNumber: z.string().regex(/^[6-9]\d{9}$/, 'Must be a valid 10-digit Indian mobile number'),
 });
 
 const formSchema = z.object({
   busNumber: z.string().min(1, 'Bus number is required'),
   driver: z.string().min(1, 'Driver name is required'),
-  driverPhoneNumber: z.string().min(1, "Driver's phone number is required"),
+  driverPhoneNumber: z.string().regex(/^[6-9]\d{9}$/, 'Must be a valid 10-digit Indian mobile number'),
   driverLicenseExpiry: z.date({ required_error: "Driver's license expiry date is required." }),
   capacity: z.coerce.number().min(1, 'Capacity is required'),
   model: z.string().min(1, 'Model is required'),
@@ -149,7 +150,7 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit, isProPlan }:
         });
         return;
     }
-    appendStudent({ name: '', parentEmail: '' });
+    appendStudent({ name: '', parentEmail: '', parentPhoneNumber: '' });
   };
 
 
@@ -252,7 +253,7 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit, isProPlan }:
                             <FormItem><FormLabel>Driver Name</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
                         )} />
                         <FormField control={form.control} name="driverPhoneNumber" render={({ field }) => (
-                            <FormItem><FormLabel>Driver's Phone</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                            <FormItem><FormLabel>Driver's Phone</FormLabel><FormControl><Input type="tel" {...field} /></FormControl><FormMessage /></FormItem>
                         )} />
                         <FormField control={form.control} name="capacity" render={({ field }) => (
                             <FormItem><FormLabel>Max Seating Capacity</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>
@@ -361,12 +362,12 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit, isProPlan }:
                         
                          <div className="space-y-2">
                             {studentFields.map((field, index) => (
-                                <div key={field.id} className="flex gap-2 items-center">
+                                <div key={field.id} className="grid grid-cols-1 sm:grid-cols-3 gap-2 items-center">
                                     <FormField
                                         control={form.control}
                                         name={`students.${index}.name`}
                                         render={({ field }) => (
-                                            <FormItem className="flex-1">
+                                            <FormItem>
                                                 <FormControl>
                                                     <Input {...field} placeholder="Student Name" />
                                                 </FormControl>
@@ -378,7 +379,7 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit, isProPlan }:
                                         control={form.control}
                                         name={`students.${index}.parentEmail`}
                                         render={({ field }) => (
-                                            <FormItem className="flex-1">
+                                            <FormItem>
                                                 <FormControl>
                                                     <Input {...field} placeholder="Parent's Email" />
                                                 </FormControl>
@@ -386,9 +387,23 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit, isProPlan }:
                                             </FormItem>
                                         )}
                                         />
-                                    <Button type="button" variant="ghost" size="icon" onClick={() => removeStudent(index)}>
-                                        <Trash className="h-4 w-4 text-destructive" />
-                                    </Button>
+                                    <div className="flex gap-2 items-center">
+                                         <FormField
+                                            control={form.control}
+                                            name={`students.${index}.parentPhoneNumber`}
+                                            render={({ field }) => (
+                                                <FormItem className="flex-1">
+                                                    <FormControl>
+                                                        <Input {...field} placeholder="Parent's Phone" />
+                                                    </FormControl>
+                                                    <FormMessage />
+                                                </FormItem>
+                                            )}
+                                            />
+                                        <Button type="button" variant="ghost" size="icon" onClick={() => removeStudent(index)}>
+                                            <Trash className="h-4 w-4 text-destructive" />
+                                        </Button>
+                                    </div>
                                 </div>
                             ))}
                             {studentFields.length === 0 && <p className="text-sm text-muted-foreground text-center py-4">No students assigned.</p>}
