@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import Logo from '@/components/logo';
 import { useCreateUserWithEmailAndPassword, useSignInWithGoogle } from 'react-firebase-hooks/auth';
-import { auth, db } from '@/lib/firebase/config';
+import { auth, db, sendVerification } from '@/lib/firebase/config';
 import { FormEvent, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
@@ -61,6 +61,8 @@ export default function RegisterPage() {
                     principalPhoneNumber: '',
                 });
             }
+             // For Google sign-in, Firebase handles verification if required by project settings.
+             // We can just route them.
             router.push('/dashboard');
         }
     } catch(e) {
@@ -95,7 +97,8 @@ export default function RegisterPage() {
           principalPhoneNumber,
           photoURL: '', // Initially no photo for email signup
         });
-        router.push('/dashboard');
+        await sendVerification();
+        router.push('/auth/verify-email');
       }
     } catch (e) {
       console.error(e);
