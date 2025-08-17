@@ -16,6 +16,7 @@ import { doc, setDoc, getDoc } from 'firebase/firestore';
 import { Loader2, Eye, EyeOff } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
 import { sendVerificationEmail } from '@/lib/actions';
+import { add } from 'date-fns';
 
 export default function RegisterPage() {
   const [email, setEmail] = useState('');
@@ -60,6 +61,10 @@ export default function RegisterPage() {
                     pincode: '',
                     principalName: '',
                     principalPhoneNumber: '',
+                    // --- Test Subscription ---
+                    plan: 'pro_yearly',
+                    subscriptionStatus: 'active',
+                    subscriptionEndDate: add(new Date(), { years: 5 }).toISOString(),
                 });
             }
              // For Google sign-in, Firebase handles verification if required by project settings.
@@ -97,6 +102,10 @@ export default function RegisterPage() {
           principalName,
           principalPhoneNumber,
           photoURL: '', // Initially no photo for email signup
+          // --- Test Subscription ---
+          plan: 'pro_yearly',
+          subscriptionStatus: 'active',
+          subscriptionEndDate: add(new Date(), { years: 5 }).toISOString(),
         });
         
         const verificationResult = await sendVerificationEmail(email);
