@@ -12,13 +12,14 @@ import { Badge } from '@/components/ui/badge';
 import { XIcon, Eye, EyeOff } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card';
 import type { Student } from '@/types';
+import { PhoneNumberInput } from '../ui/phone-number-input';
 
 
 const studentSchema = z.object({
   name: z.string().min(1, "Student name can't be empty"),
   parentEmail: z.string().email("Invalid email for parent"),
   password: z.string().min(6, 'Password must be at least 6 characters'),
-  parentPhoneNumber: z.string().regex(/^(?:\+91)?[6-9]\d{9}$/, 'Must be a valid 10-digit Indian mobile number, with optional +91 prefix'),
+  parentPhoneNumber: z.string().regex(/^\d{10}$/, 'Must be a valid 10-digit Indian mobile number.'),
 });
 
 export default function StudentDetailsStep() {
@@ -28,7 +29,7 @@ export default function StudentDetailsStep() {
     const [parentEmailInput, setParentEmailInput] = useState('');
     const [parentPasswordInput, setParentPasswordInput] = useState('');
     const [parentConfirmPasswordInput, setParentConfirmPasswordInput] = useState('');
-    const [parentPhoneNumberInput, setParentPhoneNumberInput] = useState('+91');
+    const [parentPhoneNumberInput, setParentPhoneNumberInput] = useState('');
     const [showParentPassword, setShowParentPassword] = useState(false);
     const [showParentConfirmPassword, setShowParentConfirmPassword] = useState(false);
 
@@ -77,7 +78,7 @@ export default function StudentDetailsStep() {
             setParentEmailInput('');
             setParentPasswordInput('');
             setParentConfirmPasswordInput('');
-            setParentPhoneNumberInput('+91');
+            setParentPhoneNumberInput('');
         } else {
             const error = result.error.errors[0].message;
             toast({
@@ -112,7 +113,7 @@ export default function StudentDetailsStep() {
                   </div>
                   <div className="space-y-1">
                     <FormLabel className="text-xs">Parent's Phone</FormLabel>
-                    <Input type="text" value={parentPhoneNumberInput} onChange={(e) => setParentPhoneNumberInput(e.target.value)} placeholder="Parent's Phone Number"/>
+                    <PhoneNumberInput value={parentPhoneNumberInput} onChange={(e) => setParentPhoneNumberInput(e.target.value)} placeholder="Parent's Phone Number"/>
                   </div>
                    <div className="space-y-1">
                     <FormLabel className="text-xs">Parent's Password</FormLabel>

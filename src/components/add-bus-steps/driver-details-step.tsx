@@ -12,6 +12,7 @@ import { format } from 'date-fns';
 import { CalendarIcon, Eye, EyeOff } from 'lucide-react';
 import { Calendar } from '@/components/ui/calendar';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card';
+import { PhoneNumberInput } from '../ui/phone-number-input';
 
 export default function DriverDetailsStep() {
   const { control } = useFormContext();
@@ -30,7 +31,7 @@ export default function DriverDetailsStep() {
                     <FormItem><FormLabel>Driver Name</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
                 )} />
                 <FormField control={control} name="driverPhoneNumber" render={({ field }) => (
-                    <FormItem><FormLabel>Driver's Phone</FormLabel><FormControl><Input type="text" {...field} /></FormControl><FormMessage /></FormItem>
+                    <FormItem><FormLabel>Driver's Phone</FormLabel><FormControl><PhoneNumberInput {...field} /></FormControl><FormMessage /></FormItem>
                 )} />
                 <FormField control={control} name="driverEmail" render={({ field }) => (
                     <FormItem><FormLabel>Driver's Email</FormLabel><FormControl><Input type="email" {...field} placeholder="driver@example.com" /></FormControl><FormMessage /></FormItem>

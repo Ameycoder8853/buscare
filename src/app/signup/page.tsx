@@ -17,6 +17,7 @@ import { Loader2, Eye, EyeOff } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
 import { sendVerificationEmail } from '@/lib/actions';
 import { add } from 'date-fns';
+import { PhoneNumberInput } from '@/components/ui/phone-number-input';
 
 export default function RegisterPage() {
   const [email, setEmail] = useState('');
@@ -25,13 +26,13 @@ export default function RegisterPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [schoolName, setSchoolName] = useState('');
-  const [phone, setPhone] = useState('+91');
+  const [phone, setPhone] = useState('');
   const [address, setAddress] = useState('');
   const [city, setCity] = useState('');
   const [district, setDistrict] = useState('');
   const [pincode, setPincode] = useState('');
   const [principalName, setPrincipalName] = useState('');
-  const [principalPhoneNumber, setPrincipalPhoneNumber] = useState('+91');
+  const [principalPhoneNumber, setPrincipalPhoneNumber] = useState('');
   
   const [createUserWithEmailAndPassword, user, loading, error] = useCreateUserWithEmailAndPassword(auth);
   const [signInWithGoogle, googleUser, googleLoading, googleError] = useSignInWithGoogle(auth);
@@ -84,12 +85,12 @@ export default function RegisterPage() {
       });
       return;
     }
-    const phoneRegex = /^(?:\+91)?[6-9]\d{9}$/;
+    const phoneRegex = /^\d{10}$/;
     if (!phoneRegex.test(phone) || !phoneRegex.test(principalPhoneNumber)) {
         toast({
             variant: 'destructive',
             title: 'Invalid Phone Number',
-            description: 'Please enter a valid 10-digit Indian mobile number, with an optional +91 country code.',
+            description: 'Please enter a valid 10-digit Indian mobile number.',
         });
         return;
     }
@@ -99,13 +100,13 @@ export default function RegisterPage() {
         await setDoc(doc(db, 'schools', res.user.uid), {
           name: schoolName,
           email,
-          phone,
+          phone: `+91${phone}`,
           address,
           city,
           district,
           pincode,
           principalName,
-          principalPhoneNumber,
+          principalPhoneNumber: `+91${principalPhoneNumber}`,
           photoURL: '', // Initially no photo for email signup
         });
         
@@ -199,11 +200,11 @@ export default function RegisterPage() {
                     </div>
                     <div className="space-y-2">
                         <Label htmlFor="principal-phone">Principal's Phone</Label>
-                        <Input id="principal-phone" type="text" placeholder="+919876543210" required value={principalPhoneNumber} onChange={e => setPrincipalPhoneNumber(e.target.value)} />
+                        <PhoneNumberInput id="principal-phone" required value={principalPhoneNumber} onChange={e => setPrincipalPhoneNumber(e.target.value)} />
                     </div>
                      <div className="space-y-2 md:col-span-2">
                         <Label htmlFor="phone">School Phone Number</Label>
-                        <Input id="phone" type="text" placeholder="+919876543210" required value={phone} onChange={e => setPhone(e.target.value)} />
+                        <PhoneNumberInput id="phone" required value={phone} onChange={e => setPhone(e.target.value)} />
                     </div>
                 </div>
               </div>

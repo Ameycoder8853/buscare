@@ -18,6 +18,7 @@ import { useToast } from '@/hooks/use-toast';
 import type { Manager, SchoolProfile } from '@/types';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { PhoneNumberInput } from '@/components/ui/phone-number-input';
 
 const managerFormSchema = z.object({
   name: z.string().min(1, 'Manager name is required.'),
@@ -32,13 +33,13 @@ const managerFormSchema = z.object({
 const profileFormSchema = z.object({
     name: z.string().min(1, 'School name is required.'),
     email: z.string().email('Invalid email address.'),
-    phone: z.string().regex(/^(?:\+91)?[6-9]\d{9}$/, 'Must be a valid 10-digit Indian mobile number, with optional +91 prefix'),
+    phone: z.string().regex(/^\d{10}$/, 'Must be a valid 10-digit Indian mobile number.'),
     address: z.string().min(1, 'Address is required.'),
     city: z.string().min(1, 'City is required.'),
     district: z.string().min(1, 'District is required.'),
     pincode: z.string().min(1, 'Pincode is required.'),
     principalName: z.string().min(1, "Principal's name is required."),
-    principalPhoneNumber: z.string().regex(/^(?:\+91)?[6-9]\d{9}$/, 'Must be a valid 10-digit Indian mobile number, with optional +91 prefix'),
+    principalPhoneNumber: z.string().regex(/^\d{10}$/, 'Must be a valid 10-digit Indian mobile number.'),
     photoURL: z.string().optional(),
 });
 
@@ -77,13 +78,13 @@ export default function SettingsPage() {
     defaultValues: {
         name: '',
         email: '',
-        phone: '+91',
+        phone: '',
         address: '',
         city: '',
         district: '',
         pincode: '',
         principalName: '',
-        principalPhoneNumber: '+91',
+        principalPhoneNumber: '',
         photoURL: '',
     }
   });
@@ -104,7 +105,11 @@ export default function SettingsPage() {
         if (doc.exists()) {
           const data = doc.data() as SchoolProfile;
           setSchoolProfile(data);
-          profileForm.reset(data);
+          profileForm.reset({
+              ...data,
+              phone: data.phone.replace('+91', ''),
+              principalPhoneNumber: data.principalPhoneNumber.replace('+91', ''),
+          });
         }
         if (view === 'profile') setLoadingData(false);
       });
@@ -197,7 +202,11 @@ export default function SettingsPage() {
     setIsSaving(true);
     try {
       const schoolDocRef = doc(db, 'schools', schoolId);
-      await updateDoc(schoolDocRef, values);
+      await updateDoc(schoolDocRef, {
+        ...values,
+        phone: `+91${values.phone}`,
+        principalPhoneNumber: `+91${values.principalPhoneNumber}`,
+      });
        toast({
         title: 'Profile Updated',
         description: `Your school's profile has been updated successfully.`,
@@ -217,7 +226,11 @@ export default function SettingsPage() {
 
   const handleCancelEdit = () => {
     if(schoolProfile) {
-      profileForm.reset(schoolProfile);
+      profileForm.reset({
+        ...schoolProfile,
+        phone: schoolProfile.phone.replace('+91', ''),
+        principalPhoneNumber: schoolProfile.principalPhoneNumber.replace('+91', ''),
+      });
     }
     setIsEditing(false);
   }
@@ -302,7 +315,7 @@ export default function SettingsPage() {
                                         <FormItem><FormLabel>Email Address</FormLabel><FormControl><Input type="email" {...field} readOnly /></FormControl><FormMessage /></FormItem>
                                     )} />
                                     <FormField control={profileForm.control} name="phone" render={({ field }) => (
-                                        <FormItem><FormLabel>School Phone Number</FormLabel><FormControl><Input type="text" {...field} readOnly={!isEditing} /></FormControl><FormMessage /></FormItem>
+                                        <FormItem><FormLabel>School Phone Number</FormLabel><FormControl><PhoneNumberInput {...field} readOnly={!isEditing} /></FormControl><FormMessage /></FormItem>
                                     )} />
                                     <FormField control={profileForm.control} name="address" render={({ field }) => (
                                         <FormItem><FormLabel>Address</FormLabel><FormControl><Input {...field} readOnly={!isEditing} /></FormControl><FormMessage /></FormItem>
@@ -320,7 +333,7 @@ export default function SettingsPage() {
                                         <FormItem><FormLabel>Principal's Name</FormLabel><FormControl><Input {...field} readOnly={!isEditing} /></FormControl><FormMessage /></FormItem>
                                     )} />
                                      <FormField control={profileForm.control} name="principalPhoneNumber" render={({ field }) => (
-                                        <FormItem><FormLabel>Principal's Phone Number</FormLabel><FormControl><Input type="text" {...field} readOnly={!isEditing} /></FormControl><FormMessage /></FormItem>
+                                        <FormItem><FormLabel>Principal's Phone Number</FormLabel><FormControl><PhoneNumberInput {...field} readOnly={!isEditing} /></FormControl><FormMessage /></FormItem>
                                     )} />
                                 </div>
                                 {isEditing && (

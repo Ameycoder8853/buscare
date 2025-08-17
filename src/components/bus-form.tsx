@@ -21,17 +21,18 @@ import { generateMaintenanceSchedule, GenerateMaintenanceScheduleOutput } from '
 import Link from 'next/link';
 import { Badge } from './ui/badge';
 import { ScrollArea } from './ui/scroll-area';
+import { PhoneNumberInput } from './ui/phone-number-input';
 
 const studentSchema = z.object({
   name: z.string().min(1, "Student name can't be empty"),
   parentEmail: z.string().email("Invalid email for parent"),
-  parentPhoneNumber: z.string().regex(/^(?:\+91)?[6-9]\d{9}$/, 'Must be a valid 10-digit Indian mobile number, with optional +91 prefix'),
+  parentPhoneNumber: z.string().regex(/^\d{10}$/, 'Must be a valid 10-digit Indian mobile number.'),
 });
 
 const formSchema = z.object({
   busNumber: z.string().min(1, 'Bus number is required'),
   driver: z.string().min(1, 'Driver name is required'),
-  driverPhoneNumber: z.string().regex(/^(?:\+91)?[6-9]\d{9}$/, 'Must be a valid 10-digit Indian mobile number, with optional +91 prefix'),
+  driverPhoneNumber: z.string().regex(/^\d{10}$/, 'Must be a valid 10-digit Indian mobile number.'),
   driverLicenseExpiry: z.date({ required_error: "Driver's license expiry date is required." }),
   capacity: z.coerce.number().min(1, 'Capacity is required'),
   model: z.string().min(1, 'Model is required'),
@@ -40,7 +41,7 @@ const formSchema = z.object({
   lastOilChange: z.date({ required_error: 'Last oil change date is required.' }),
   tireCondition: z.enum(['new', 'good', 'worn']),
   insuranceExpiry: z.date({ required_error: 'Insurance expiry date is required.' }),
-  inspectionCertificateExpiry: z.date({ required_error: 'Inspection certificate expiry date is required.' }),
+  inspectionCertificateExpiry: z.date({ required_error: 'Inspection certificate expiry is required.' }),
   mileage: z.coerce.number().min(0, 'Mileage is required'),
   students: z.array(studentSchema).optional(),
   busStops: z.array(z.string()).optional(),
@@ -71,7 +72,7 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit, isProPlan }:
     defaultValues: {
       busNumber: '',
       driver: '',
-      driverPhoneNumber: '+91',
+      driverPhoneNumber: '',
       capacity: 40,
       model: '',
       engineType: 'diesel',
@@ -110,14 +111,15 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit, isProPlan }:
         inspectionCertificateExpiry: safeParseDate(busToEdit.inspectionCertificateExpiry),
         driverLicenseExpiry: safeParseDate(busToEdit.driverLicenseExpiry),
         mileage: busToEdit.mileage,
-        students: busToEdit.students || [],
+        driverPhoneNumber: busToEdit.driverPhoneNumber.replace('+91', ''),
+        students: busToEdit.students?.map(s => ({...s, parentPhoneNumber: s.parentPhoneNumber.replace('+91', '')})) || [],
         busStops: busToEdit.busStops || [],
       });
     } else {
       form.reset({
         busNumber: '',
         driver: '',
-        driverPhoneNumber: '+91',
+        driverPhoneNumber: '',
         capacity: 40,
         model: '',
         engineType: 'diesel',
@@ -150,7 +152,7 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit, isProPlan }:
         });
         return;
     }
-    appendStudent({ name: '', parentEmail: '', parentPhoneNumber: '+91' });
+    appendStudent({ name: '', parentEmail: '', parentPhoneNumber: '' });
   };
 
 
@@ -205,7 +207,9 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit, isProPlan }:
         insuranceExpiry: format(values.insuranceExpiry, 'yyyy-MM-dd'),
         inspectionCertificateExpiry: format(values.inspectionCertificateExpiry, 'yyyy-MM-dd'),
         driverLicenseExpiry: format(values.driverLicenseExpiry, 'yyyy-MM-dd'),
+        driverPhoneNumber: `+91${values.driverPhoneNumber}`,
         maintenanceSchedule: busToEdit ? [...busToEdit.maintenanceSchedule.filter(t => t.completed), ...newMaintenanceSchedule] : newMaintenanceSchedule,
+        students: values.students?.map(s => ({...s, parentPhoneNumber: `+91${s.parentPhoneNumber}`})) || [],
       };
       
       onBusSave(finalBusData as any, busToEdit?.id);
@@ -253,7 +257,7 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit, isProPlan }:
                             <FormItem><FormLabel>Driver Name</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
                         )} />
                         <FormField control={form.control} name="driverPhoneNumber" render={({ field }) => (
-                            <FormItem><FormLabel>Driver's Phone</FormLabel><FormControl><Input type="text" {...field} /></FormControl><FormMessage /></FormItem>
+                            <FormItem><FormLabel>Driver's Phone</FormLabel><FormControl><PhoneNumberInput {...field} /></FormControl><FormMessage /></FormItem>
                         )} />
                         <FormField control={form.control} name="capacity" render={({ field }) => (
                             <FormItem><FormLabel>Max Seating Capacity</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>
@@ -394,7 +398,7 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit, isProPlan }:
                                             render={({ field }) => (
                                                 <FormItem className="flex-1">
                                                     <FormControl>
-                                                        <Input type="text" {...field} placeholder="Parent's Phone" />
+                                                        <PhoneNumberInput {...field} placeholder="Parent's Phone" />
                                                     </FormControl>
                                                     <FormMessage />
                                                 </FormItem>

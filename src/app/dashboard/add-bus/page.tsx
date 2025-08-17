@@ -26,7 +26,7 @@ const studentSchema = z.object({
   name: z.string().min(1, "Student name can't be empty"),
   parentEmail: z.string().email("Invalid email for parent"),
   password: z.string().min(6, 'Password must be at least 6 characters'),
-  parentPhoneNumber: z.string().regex(/^(?:\+91)?[6-9]\d{9}$/, 'Must be a valid 10-digit Indian mobile number, with optional +91 prefix'),
+  parentPhoneNumber: z.string().regex(/^\d{10}$/, 'Must be a valid 10-digit Indian mobile number.'),
 });
 
 const formSchema = z.object({
@@ -49,7 +49,7 @@ const formSchema = z.object({
   driverEmail: z.string().email("Invalid email for driver"),
   driverPassword: z.string().min(6, "Password must be at least 6 characters"),
   driverConfirmPassword: z.string().min(6, "Password must be at least 6 characters"),
-  driverPhoneNumber: z.string().regex(/^(?:\+91)?[6-9]\d{9}$/, 'Must be a valid 10-digit Indian mobile number, with optional +91 prefix'),
+  driverPhoneNumber: z.string().regex(/^\d{10}$/, 'Must be a valid 10-digit Indian mobile number.'),
   driverLicenseExpiry: z.date({ required_error: "Driver's license expiry date is required." }),
 
   // Step 3: Student Details
@@ -112,7 +112,7 @@ export default function AddBusPage() {
       driverEmail: '',
       driverPassword: '',
       driverConfirmPassword: '',
-      driverPhoneNumber: '+91',
+      driverPhoneNumber: '',
       students: [],
       yearOfManufacturing: new Date().getFullYear(),
     },
@@ -205,7 +205,7 @@ export default function AddBusPage() {
                 email: student.parentEmail,
                 password: student.password,
                 studentName: student.name,
-                phoneNumber: student.parentPhoneNumber,
+                phoneNumber: `+91${student.parentPhoneNumber}`,
                 schoolId: schoolId,
             });
           }
@@ -220,8 +220,9 @@ export default function AddBusPage() {
         insuranceExpiry: format(values.insuranceExpiry, 'yyyy-MM-dd'),
         inspectionCertificateExpiry: format(values.inspectionCertificateExpiry, 'yyyy-MM-dd'),
         driverLicenseExpiry: values.driverLicenseExpiry ? format(values.driverLicenseExpiry, 'yyyy-MM-dd') : '',
+        driverPhoneNumber: `+91${values.driverPhoneNumber}`,
         maintenanceSchedule: newMaintenanceSchedule,
-        students: values.students?.map(({ password, ...s }) => s) || [],
+        students: values.students?.map(({ password, ...s }) => ({...s, parentPhoneNumber: `+91${s.parentPhoneNumber}`})) || [],
         busStops: values.busStops || [],
         schoolId: schoolId,
         status: 'active' as const,
