@@ -40,11 +40,11 @@ export function BusCard({ bus, onEdit, onDelete, onTaskToggle, viewMode = 'schoo
           </div>
           <div className="flex items-center gap-2">
             <User className="h-4 w-4 text-muted-foreground" /> 
-            <CardDescription>Driver: {bus.driver}</CardDescription>
+            <CardDescription>Driver: {bus.driver || 'N/A'}</CardDescription>
           </div>
           <div className="flex items-center gap-2">
             <Phone className="h-4 w-4 text-muted-foreground" /> 
-            <CardDescription>{bus.driverPhoneNumber}</CardDescription>
+            <CardDescription>{bus.driverPhoneNumber || 'N/A'}</CardDescription>
           </div>
         </div>
         {(canDelete) && (
@@ -92,10 +92,10 @@ export function BusCard({ bus, onEdit, onDelete, onTaskToggle, viewMode = 'schoo
             <User className="h-4 w-4" /> <span className="text-foreground">{bus.tireCondition} Tires</span>
           </div>
           <div className="flex items-center gap-2 text-muted-foreground">
-            <FileText className="h-4 w-4" /> <span className="text-foreground">License Exp: {format(new Date(bus.driverLicenseExpiry), 'MM/dd/yy')}</span>
+            <FileText className="h-4 w-4" /> <span className="text-foreground">License Exp: {bus.driverLicenseExpiry ? format(new Date(bus.driverLicenseExpiry), 'MM/dd/yy') : 'N/A'}</span>
           </div>
            <div className="flex items-center gap-2 text-muted-foreground">
-            <ShieldCheck className="h-4 w-4" /> <span className="text-foreground">Inspect Exp: {format(new Date(bus.inspectionCertificateExpiry), 'MM/dd/yy')}</span>
+            <ShieldCheck className="h-4 w-4" /> <span className="text-foreground">Inspect Exp: {bus.inspectionCertificateExpiry ? format(new Date(bus.inspectionCertificateExpiry), 'MM/dd/yy') : 'N/A'}</span>
           </div>
         </div>
 

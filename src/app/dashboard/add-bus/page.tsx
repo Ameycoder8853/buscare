@@ -45,7 +45,7 @@ const formSchema = z.object({
   
   // Step 2: Driver Details (All optional)
   driver: z.string().optional(),
-  driverEmail: z.string().optional(),
+  driverEmail: z.string().email("Invalid email for driver").optional().or(z.literal('')),
   driverPassword: z.string().optional(),
   driverConfirmPassword: z.string().optional(),
   driverPhoneNumber: z.string().optional(),
@@ -56,11 +56,12 @@ const formSchema = z.object({
 }).refine(data => {
     // Only validate passwords if driver password is provided
     if (data.driverPassword) {
+        if (data.driverPassword.length < 6) return false;
         return data.driverPassword === data.driverConfirmPassword;
     }
     return true;
 }, {
-    message: "Passwords don't match",
+    message: "Passwords don't match or are less than 6 characters",
     path: ["driverConfirmPassword"],
 }).refine(data => {
     return (data.students?.length || 0) <= data.capacity;
