@@ -4,7 +4,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm, useFieldArray } from 'react-hook-form';
 import { z } from 'zod';
-import { format, parseISO, addMonths } from 'date-fns';
+import { format, parseISO, addMonths, isValid } from 'date-fns';
 import { CalendarIcon, Loader2, PlusCircle, Trash, XIcon } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import type { Bus, MaintenanceTask, Student } from '@/types';
@@ -94,14 +94,20 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit, isProPlan }:
   const capacity = form.watch('capacity');
 
   useEffect(() => {
-    form.reset(); 
+    form.reset();
     if (busToEdit) {
+      const safeParseDate = (dateString: string | undefined) => {
+        if (!dateString) return undefined;
+        const date = parseISO(dateString);
+        return isValid(date) ? date : undefined;
+      };
+
       form.reset({
         ...busToEdit,
-        lastOilChange: parseISO(busToEdit.lastOilChange),
-        insuranceExpiry: parseISO(busToEdit.insuranceExpiry),
-        inspectionCertificateExpiry: parseISO(busToEdit.inspectionCertificateExpiry),
-        driverLicenseExpiry: parseISO(busToEdit.driverLicenseExpiry),
+        lastOilChange: safeParseDate(busToEdit.lastOilChange),
+        insuranceExpiry: safeParseDate(busToEdit.insuranceExpiry),
+        inspectionCertificateExpiry: safeParseDate(busToEdit.inspectionCertificateExpiry),
+        driverLicenseExpiry: safeParseDate(busToEdit.driverLicenseExpiry),
         mileage: busToEdit.mileage,
         students: busToEdit.students || [],
         busStops: busToEdit.busStops || [],
