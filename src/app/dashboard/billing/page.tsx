@@ -143,27 +143,21 @@ export default function BillingPage() {
                 const errorMessage = error instanceof Error ? error.message : "An unknown error occurred.";
                 toast({ title: "Update Failed", description: `Your payment was successful but we failed to update your plan. Please contact support. Error: ${errorMessage}`, variant: "destructive" });
             } finally {
-                // This will be reached after the success handler completes
                 setIsLoading(false);
             }
         };
         
         const options = {
             key: razorpayKeyId,
-            subscription_id: plan.planId,
+            plan_id: plan.planId,
             name: "BusCare",
             description: `BusCare ${plan.name} Subscription`,
             handler: successHandler,
-            modal: {
-                ondismiss: function() {
-                    console.log('Checkout form closed');
-                    setIsLoading(false); // Stop loading if user closes the modal
-                }
-            },
             prefill: {
                 name: schoolProfile?.name || '',
                 email: schoolProfile?.email || '',
                 contact: schoolProfile?.phone || '',
+
             },
             notes: {
                 address: "BusCare Corporate Office",
