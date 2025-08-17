@@ -61,10 +61,6 @@ export default function RegisterPage() {
                     pincode: '',
                     principalName: '',
                     principalPhoneNumber: '',
-                    // --- Test Subscription ---
-                    plan: 'pro_yearly',
-                    subscriptionStatus: 'active',
-                    subscriptionEndDate: add(new Date(), { years: 5 }).toISOString(),
                 });
             }
              // For Google sign-in, Firebase handles verification if required by project settings.
@@ -102,10 +98,6 @@ export default function RegisterPage() {
           principalName,
           principalPhoneNumber,
           photoURL: '', // Initially no photo for email signup
-          // --- Test Subscription ---
-          plan: 'pro_yearly',
-          subscriptionStatus: 'active',
-          subscriptionEndDate: add(new Date(), { years: 5 }).toISOString(),
         });
         
         const verificationResult = await sendVerificationEmail(email);
