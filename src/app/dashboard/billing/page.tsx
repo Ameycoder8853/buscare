@@ -43,7 +43,7 @@ const plans = [
       'Priority Support',
     ],
     isPopular: true,
-    planId: 'plan_R6Srp0n4bn6qPu', // Hardcoded for testing
+    planId: process.env.NEXT_PUBLIC_RAZORPAY_PLAN_ID_MONTHLY, 
     planType: 'pro_monthly',
   },
   {
@@ -58,7 +58,7 @@ const plans = [
         'Team Management',
         'Priority Support',
     ],
-    planId: 'plan_R6Ss7DAiGVy2A6', // Hardcoded for testing
+    planId: process.env.NEXT_PUBLIC_RAZORPAY_PLAN_ID_YEARLY,
     planType: 'pro_yearly',
   },
 ];
@@ -131,7 +131,6 @@ export default function BillingPage() {
                             plan: plan.planType,
                             razorpayPaymentId: response.razorpay_payment_id,
                             razorpaySubscriptionId: response.razorpay_subscription_id,
-                            razorpayOrderId: response.razorpay_order_id,
                             razorpaySignature: response.razorpay_signature
                         });
                         toast({

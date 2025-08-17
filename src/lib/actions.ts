@@ -22,13 +22,12 @@ interface UpdateSubscriptionArgs {
     schoolId: string;
     plan: string;
     razorpayPaymentId: string;
-    razorpaySubscriptionId?: string; // Made optional
-    razorpayOrderId: string;
+    razorpaySubscriptionId?: string; // Made optional for robustness
     razorpaySignature: string;
 }
 
 export async function updateSubscription(args: UpdateSubscriptionArgs) {
-    const { schoolId, plan, razorpayPaymentId, razorpaySubscriptionId, razorpayOrderId, razorpaySignature } = args;
+    const { schoolId, plan, razorpayPaymentId, razorpaySubscriptionId, razorpaySignature } = args;
 
     const keySecret = process.env.RAZORPAY_KEY_SECRET;
 
@@ -36,7 +35,8 @@ export async function updateSubscription(args: UpdateSubscriptionArgs) {
         throw new Error("Razorpay Key Secret is not configured on the server. Please set `RAZORPAY_KEY_SECRET` in your .env file.");
     }
     
-    const body = razorpayOrderId + "|" + razorpayPaymentId;
+    // For subscriptions, the signature is created with payment_id and subscription_id
+    const body = razorpayPaymentId + "|" + razorpaySubscriptionId;
     
     const expectedSignature = crypto
         .createHmac("sha256", keySecret)
@@ -63,7 +63,7 @@ export async function updateSubscription(args: UpdateSubscriptionArgs) {
 
     const subscriptionData = {
         plan: plan,
-        subscriptionId: razorpaySubscriptionId || `sub_${razorpayPaymentId}`, // Fallback if not provided
+        subscriptionId: razorpaySubscriptionId,
         paymentId: razorpayPaymentId,
         subscriptionStatus: 'active',
         subscriptionEndDate: endDate.toISOString(),
