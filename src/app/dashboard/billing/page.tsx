@@ -32,7 +32,7 @@ const plans = [
   },
   {
     name: 'Pro Monthly',
-    price: '₹2000',
+    price: '₹200',
     period: '/ month',
     description: 'For growing schools that need more power.',
     features: [
@@ -48,7 +48,7 @@ const plans = [
   },
   {
     name: 'Pro Yearly',
-    price: '₹1',
+    price: '₹2000',
     period: '/ year',
     description: 'For established schools saving on a yearly plan.',
     features: [
@@ -149,7 +149,7 @@ export default function BillingPage() {
         
         const options = {
             key: razorpayKeyId,
-            subscription_id: plan.planId,
+            plan_id: plan.planId,
             name: "BusCare",
             description: `BusCare ${plan.name} Subscription`,
             handler: successHandler,
@@ -303,5 +303,3 @@ export default function BillingPage() {
     </div>
   );
 }
-
-    
