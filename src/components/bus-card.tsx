@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { MaintenanceList } from '@/components/maintenance-list';
-import { BusFront, Calendar, MoreVertical, Thermometer, User, Users, Phone, MapPin, ShieldCheck, FileText, Mail, AlertTriangle } from 'lucide-react';
+import { BusFront, Calendar, MoreVertical, Thermometer, User, Users, Phone, MapPin, ShieldCheck, FileText, Mail, AlertTriangle, GanttChartSquare } from 'lucide-react';
 import { Badge } from './ui/badge';
 import { format } from 'date-fns';
 import { Alert, AlertDescription } from './ui/alert';
@@ -78,6 +78,9 @@ export function BusCard({ bus, onEdit, onDelete, onTaskToggle, viewMode = 'schoo
         <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
           <div className="flex items-center gap-2 text-muted-foreground">
             <Users className="h-4 w-4" /> <span className="text-foreground">{bus.capacity} Seats</span>
+          </div>
+           <div className="flex items-center gap-2 text-muted-foreground">
+            <GanttChartSquare className="h-4 w-4" /> <span className="text-foreground">MFG: {bus.yearOfManufacturing}</span>
           </div>
           <div className="flex items-center gap-2 text-muted-foreground">
             <BusFront className="h-4 w-4" /> <span className="text-foreground">{bus.mileage.toLocaleString()} km</span>

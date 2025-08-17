@@ -32,6 +32,7 @@ const formSchema = z.object({
   // Step 1: Bus Details
   busNumber: z.string().min(1, 'Bus number is required'),
   model: z.string().min(1, 'Model is required'),
+  yearOfManufacturing: z.coerce.number().max(new Date().getFullYear(), 'Year cannot be in the future').min(1950, 'Please enter a valid year'),
   capacity: z.coerce.number().min(1, 'Capacity is required'),
   mileage: z.coerce.number().min(0, 'Mileage is required'),
   engineType: z.enum(['diesel', 'gasoline', 'electric']),
@@ -57,6 +58,11 @@ const formSchema = z.object({
 }, {
     message: "Passwords don't match",
     path: ["driverConfirmPassword"],
+}).refine(data => {
+    return (data.students?.length || 0) <= data.capacity;
+}, {
+    message: "Number of students cannot exceed the bus capacity.",
+    path: ["students"],
 });
 
 
@@ -97,6 +103,7 @@ export default function AddBusPage() {
       tireCondition: 'good',
       students: [],
       busStops: [],
+      yearOfManufacturing: new Date().getFullYear(),
     },
   });
 
@@ -105,7 +112,7 @@ export default function AddBusPage() {
   const handleNext = async () => {
     let fieldsToValidate: (keyof AddBusFormValues)[] = [];
     if (currentStep === STEPS.BUS_DETAILS) {
-        fieldsToValidate = ['busNumber', 'model', 'capacity', 'mileage', 'engineType', 'averageDailyMileage', 'lastOilChange', 'tireCondition', 'insuranceExpiry', 'inspectionCertificateExpiry'];
+        fieldsToValidate = ['busNumber', 'model', 'capacity', 'mileage', 'engineType', 'averageDailyMileage', 'lastOilChange', 'tireCondition', 'insuranceExpiry', 'inspectionCertificateExpiry', 'yearOfManufacturing'];
     } else if (currentStep === STEPS.DRIVER_DETAILS) {
         fieldsToValidate = ['driver', 'driverEmail', 'driverPassword', 'driverConfirmPassword', 'driverPhoneNumber', 'driverLicenseExpiry'];
     }

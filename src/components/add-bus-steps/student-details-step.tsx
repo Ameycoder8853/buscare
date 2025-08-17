@@ -30,7 +30,19 @@ export default function StudentDetailsStep() {
     const [showParentPassword, setShowParentPassword] = useState(false);
     const [showParentConfirmPassword, setShowParentConfirmPassword] = useState(false);
 
+    const students = watch('students') || [];
+    const capacity = watch('capacity');
+
     const handleAddStudent = () => {
+        if (students.length >= capacity) {
+             toast({
+                variant: 'destructive',
+                title: 'Bus Capacity Reached',
+                description: `You cannot add more than ${capacity} students to this bus.`,
+            });
+            return;
+        }
+
         const studentName = studentNameInput.trim();
         const parentEmail = parentEmailInput.trim();
         const parentPassword = parentPasswordInput.trim();
@@ -73,7 +85,7 @@ export default function StudentDetailsStep() {
      <Card>
         <CardHeader>
             <CardTitle>Step 3: Add Students</CardTitle>
-            <CardDescription>Assign students to this bus and create parent accounts.</CardDescription>
+            <CardDescription>Assign students to this bus and create parent accounts. You can add up to {capacity} students.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start border p-4 rounded-md">
@@ -104,11 +116,11 @@ export default function StudentDetailsStep() {
                     </div>
                   </div>
                    <div className="sm:col-span-2">
-                    <Button type="button" onClick={handleAddStudent} className="w-full">Add Student</Button>
+                    <Button type="button" onClick={handleAddStudent} className="w-full" disabled={students.length >= capacity}>Add Student</Button>
                 </div>
             </div>
              <div className="space-y-2 pt-2">
-                 <FormLabel>Assigned Students</FormLabel>
+                 <FormLabel>Assigned Students ({students.length}/{capacity})</FormLabel>
                  {watch('students')?.length > 0 ? (
                      <div className="flex flex-wrap gap-2">
                         {watch('students')?.map((student: Student, index: number) => (

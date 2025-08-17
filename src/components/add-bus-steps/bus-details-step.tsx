@@ -47,6 +47,9 @@ export default function BusDetailsStep() {
               <FormField control={control} name="model" render={({ field }) => (
                 <FormItem><FormLabel>Model</FormLabel><FormControl><Input {...field} placeholder="e.g., Tata Marcopolo" /></FormControl><FormMessage /></FormItem>
               )} />
+              <FormField control={control} name="yearOfManufacturing" render={({ field }) => (
+                <FormItem><FormLabel>Year of Manufacturing</FormLabel><FormControl><Input type="number" {...field} placeholder={`e.g., ${new Date().getFullYear()}`} /></FormControl><FormMessage /></FormItem>
+              )} />
               <FormField control={control} name="capacity" render={({ field }) => (
                 <FormItem><FormLabel>Max Seating Capacity</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>
               )} />

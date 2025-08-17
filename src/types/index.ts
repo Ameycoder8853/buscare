@@ -53,6 +53,7 @@ export interface Bus {
   driverLicenseExpiry: string; // YYYY-MM-DD
   capacity: number;
   model: string;
+  yearOfManufacturing: number;
   engineType: 'diesel' | 'gasoline' | 'electric';
   mileage: number; // in kilometers
   averageDailyMileage: number; // in kilometers
