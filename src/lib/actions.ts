@@ -1,16 +1,14 @@
 
 'use server';
 
-import { config } from 'dotenv';
-config();
-
+import 'dotenv/config';
 import { doc, getDoc, updateDoc, collection, getDocs, writeBatch, query, where } from "firebase/firestore";
 import { db } from "./firebase/config";
 import type { SchoolProfile, Bus } from "@/types";
 import { add } from "date-fns";
 import crypto from "crypto";
 import { getAuth } from 'firebase-admin/auth';
-import { adminApp } from "./firebase/admin-config";
+import { getAdminApp } from "./firebase/admin-config";
 
 // This is a placeholder for a real API call to Razorpay
 // In a real app, this would be an SDK call to `razorpay.subscriptions.cancel`
@@ -161,9 +159,7 @@ export async function checkAndUpdateBusStatuses(args: CheckBusStatusArgs) {
 
 export async function sendVerificationEmail(email: string): Promise<{ success: boolean, error?: string }> {
   try {
-    if (!adminApp) {
-        throw new Error("Firebase Admin SDK is not initialized. Check server logs for details.");
-    }
+    const adminApp = getAdminApp();
     const auth = getAuth(adminApp);
     // Note: In a real app, you would check if a user with this email exists first.
     // auth.getUserByEmail(email)

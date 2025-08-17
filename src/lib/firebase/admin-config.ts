@@ -1,29 +1,35 @@
 
 import admin from 'firebase-admin';
 
-// This file is only intended to be used on the server side.
-
-let adminApp: admin.app.App;
-
-try {
-  const serviceAccount = process.env.FIREBASE_SERVICE_ACCOUNT_KEY
-    ? JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_KEY)
-    : null;
-
-  if (serviceAccount) {
-    adminApp =
-      admin.apps.length > 0
-        ? admin.app()
-        : admin.initializeApp({
-            credential: admin.credential.cert(serviceAccount),
-          });
-  } else {
-    console.warn("Firebase Admin SDK service account key is not set. Server-side Firebase features like sending verification emails will not work. Please set FIREBASE_SERVICE_ACCOUNT_KEY in your .env file.");
+/**
+ * @returns A promise that resolves to the initialized Firebase Admin app.
+ * Throws an error if the service account key is not available or invalid.
+ */
+export function getAdminApp(): admin.app.App {
+  // If the app is already initialized, return it.
+  if (admin.apps.length > 0 && admin.apps[0]) {
+    return admin.apps[0];
   }
-} catch (error: any) {
-    console.error("Error initializing Firebase Admin SDK:", error.message);
+
+  const serviceAccountString = process.env.FIREBASE_SERVICE_ACCOUNT_KEY;
+
+  if (!serviceAccountString) {
+    throw new Error(
+      'FIREBASE_SERVICE_ACCOUNT_KEY environment variable is not set. ' +
+      'Please add it to your .env file and restart the server.'
+    );
+  }
+
+  try {
+    const serviceAccount = JSON.parse(serviceAccountString);
+    return admin.initializeApp({
+      credential: admin.credential.cert(serviceAccount),
+    });
+  } catch (error: any) {
+    throw new Error(
+      'Failed to parse FIREBASE_SERVICE_ACCOUNT_KEY. ' +
+      'Ensure it is a valid JSON string. ' +
+      `Original error: ${error.message}`
+    );
+  }
 }
-
-
-// @ts-ignore
-export { adminApp };
