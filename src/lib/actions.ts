@@ -22,7 +22,7 @@ export async function createSubscription(args: CreateSubscriptionArgs): Promise<
     const keySecret = process.env.RAZORPAY_KEY_SECRET;
 
     if (!keyId || !keySecret) {
-        return { error: 'Razorpay API keys are not configured on the server.' };
+        return { error: 'Razorpay API keys are not configured on the server. Please check your .env file.' };
     }
 
     try {
