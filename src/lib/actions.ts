@@ -111,7 +111,7 @@ export async function checkAndUpdateBusStatuses(args: CheckBusStatusArgs) {
     let currentPlanIsPro = schoolProfile.plan?.startsWith('pro_');
 
     // Check if the current pro plan is still active
-    if (currentPlanIsPro && schoolProfile.subscriptionEndDate) {
+    if (currentPlanIsPro && schoolProfile.subscriptionEndDate && schoolProfile.subscriptionStatus === 'active') {
         if (new Date(schoolProfile.subscriptionEndDate) > new Date()) {
              isPlanActive = true;
         }
