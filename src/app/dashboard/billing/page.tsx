@@ -102,14 +102,59 @@ export default function BillingPage() {
     }, [user]);
 
     const handlePayment = async (plan: typeof plans[number]) => {
-        toast({
-            variant: 'destructive',
-            title: 'Configuration Needed',
-            description: `Please log in to your Razorpay dashboard and ensure the plan with ID "${plan.planId}" has the correct price of ${plan.price}. The price is showing as ₹1 because the plan in Razorpay is set to that amount.`,
-            duration: 10000,
-        });
-        return;
-    }
+        const schoolId = localStorage.getItem('schoolId') || user?.uid;
+        if (!schoolId || !user || !plan.planId) {
+            toast({ title: "Error", description: "Could not initiate payment. User or plan not found.", variant: "destructive" });
+            return;
+        }
+
+        const options = {
+            key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
+            plan_id: plan.planId,
+            name: "BusCare Pro",
+            description: `Subscription for ${plan.name}`,
+            notes: {
+                schoolId: schoolId,
+                planType: plan.planType,
+            },
+            prefill: {
+                name: schoolProfile?.name || 'School Admin',
+                email: user.email,
+                contact: schoolProfile?.phone || '',
+            },
+            handler: async function (response: any) {
+                setIsLoading(true);
+                try {
+                    await updateSubscription({
+                        schoolId: schoolId,
+                        plan: plan.planType,
+                        razorpayPaymentId: response.razorpay_payment_id,
+                        razorpaySubscriptionId: response.razorpay_subscription_id,
+                        razorpayOrderId: response.razorpay_order_id,
+                        razorpaySignature: response.razorpay_signature
+                    });
+                    toast({
+                        title: "Payment Successful!",
+                        description: `Your ${plan.name} plan is now active.`,
+                    });
+                } catch (err: any) {
+                    toast({
+                        variant: 'destructive',
+                        title: 'Payment Verification Failed',
+                        description: err.message || 'An error occurred while updating your subscription.',
+                    });
+                } finally {
+                    setIsLoading(false);
+                }
+            },
+            theme: {
+                color: "#16A34A"
+            }
+        };
+        
+        const rzp = new window.Razorpay(options);
+        rzp.open();
+    };
     
     const handleCancelSubscription = async () => {
         const schoolId = localStorage.getItem('schoolId') || user?.uid;
@@ -216,4 +261,5 @@ export default function BillingPage() {
   );
 }
 
+    
     
