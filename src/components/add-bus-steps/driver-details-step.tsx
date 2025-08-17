@@ -30,7 +30,7 @@ export default function DriverDetailsStep() {
                     <FormItem><FormLabel>Driver Name</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
                 )} />
                 <FormField control={control} name="driverPhoneNumber" render={({ field }) => (
-                    <FormItem><FormLabel>Driver's Phone</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                    <FormItem><FormLabel>Driver's Phone</FormLabel><FormControl><Input type="text" {...field} /></FormControl><FormMessage /></FormItem>
                 )} />
                 <FormField control={control} name="driverEmail" render={({ field }) => (
                     <FormItem><FormLabel>Driver's Email</FormLabel><FormControl><Input type="email" {...field} placeholder="driver@example.com" /></FormControl><FormMessage /></FormItem>

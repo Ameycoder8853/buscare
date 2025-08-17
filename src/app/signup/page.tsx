@@ -25,13 +25,13 @@ export default function RegisterPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [schoolName, setSchoolName] = useState('');
-  const [phone, setPhone] = useState('');
+  const [phone, setPhone] = useState('+91');
   const [address, setAddress] = useState('');
   const [city, setCity] = useState('');
   const [district, setDistrict] = useState('');
   const [pincode, setPincode] = useState('');
   const [principalName, setPrincipalName] = useState('');
-  const [principalPhoneNumber, setPrincipalPhoneNumber] = useState('');
+  const [principalPhoneNumber, setPrincipalPhoneNumber] = useState('+91');
   
   const [createUserWithEmailAndPassword, user, loading, error] = useCreateUserWithEmailAndPassword(auth);
   const [signInWithGoogle, googleUser, googleLoading, googleError] = useSignInWithGoogle(auth);
@@ -84,12 +84,12 @@ export default function RegisterPage() {
       });
       return;
     }
-    const phoneRegex = /^[6-9]\d{9}$/;
+    const phoneRegex = /^(?:\+91)?[6-9]\d{9}$/;
     if (!phoneRegex.test(phone) || !phoneRegex.test(principalPhoneNumber)) {
         toast({
             variant: 'destructive',
             title: 'Invalid Phone Number',
-            description: 'Please enter a valid 10-digit Indian mobile number.',
+            description: 'Please enter a valid 10-digit Indian mobile number, with an optional +91 country code.',
         });
         return;
     }
@@ -199,11 +199,11 @@ export default function RegisterPage() {
                     </div>
                     <div className="space-y-2">
                         <Label htmlFor="principal-phone">Principal's Phone</Label>
-                        <Input id="principal-phone" type="tel" placeholder="9876543210" required value={principalPhoneNumber} onChange={e => setPrincipalPhoneNumber(e.target.value)} />
+                        <Input id="principal-phone" type="text" placeholder="+919876543210" required value={principalPhoneNumber} onChange={e => setPrincipalPhoneNumber(e.target.value)} />
                     </div>
                      <div className="space-y-2 md:col-span-2">
                         <Label htmlFor="phone">School Phone Number</Label>
-                        <Input id="phone" type="tel" placeholder="9876543210" required value={phone} onChange={e => setPhone(e.target.value)} />
+                        <Input id="phone" type="text" placeholder="+919876543210" required value={phone} onChange={e => setPhone(e.target.value)} />
                     </div>
                 </div>
               </div>

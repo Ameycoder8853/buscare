@@ -26,7 +26,7 @@ const studentSchema = z.object({
   name: z.string().min(1, "Student name can't be empty"),
   parentEmail: z.string().email("Invalid email for parent"),
   password: z.string().min(6, 'Password must be at least 6 characters'),
-  parentPhoneNumber: z.string().regex(/^[6-9]\d{9}$/, 'Must be a valid 10-digit Indian mobile number'),
+  parentPhoneNumber: z.string().regex(/^(?:\+91)?[6-9]\d{9}$/, 'Must be a valid 10-digit Indian mobile number, with optional +91 prefix'),
 });
 
 const formSchema = z.object({
@@ -41,7 +41,7 @@ const formSchema = z.object({
   lastOilChange: z.date({ required_error: 'Last oil change date is required.' }),
   tireCondition: z.enum(['new', 'good', 'worn']),
   insuranceExpiry: z.date({ required_error: 'Insurance expiry date is required.' }),
-  inspectionCertificateExpiry: z.date({ required_error: 'Inspection certificate expiry date is required.' }),
+  inspectionCertificateExpiry: z.date({ required_error: 'Inspection certificate expiry is required.' }),
   busStops: z.array(z.string()).optional(),
   
   // Step 2: Driver Details
@@ -49,7 +49,7 @@ const formSchema = z.object({
   driverEmail: z.string().email("Invalid email for driver"),
   driverPassword: z.string().min(6, "Password must be at least 6 characters"),
   driverConfirmPassword: z.string().min(6, "Password must be at least 6 characters"),
-  driverPhoneNumber: z.string().regex(/^[6-9]\d{9}$/, 'Must be a valid 10-digit Indian mobile number'),
+  driverPhoneNumber: z.string().regex(/^(?:\+91)?[6-9]\d{9}$/, 'Must be a valid 10-digit Indian mobile number, with optional +91 prefix'),
   driverLicenseExpiry: z.date({ required_error: "Driver's license expiry date is required." }),
 
   // Step 3: Student Details
@@ -112,7 +112,7 @@ export default function AddBusPage() {
       driverEmail: '',
       driverPassword: '',
       driverConfirmPassword: '',
-      driverPhoneNumber: '',
+      driverPhoneNumber: '+91',
       students: [],
       yearOfManufacturing: new Date().getFullYear(),
     },

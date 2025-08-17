@@ -25,13 +25,13 @@ import { ScrollArea } from './ui/scroll-area';
 const studentSchema = z.object({
   name: z.string().min(1, "Student name can't be empty"),
   parentEmail: z.string().email("Invalid email for parent"),
-  parentPhoneNumber: z.string().regex(/^[6-9]\d{9}$/, 'Must be a valid 10-digit Indian mobile number'),
+  parentPhoneNumber: z.string().regex(/^(?:\+91)?[6-9]\d{9}$/, 'Must be a valid 10-digit Indian mobile number, with optional +91 prefix'),
 });
 
 const formSchema = z.object({
   busNumber: z.string().min(1, 'Bus number is required'),
   driver: z.string().min(1, 'Driver name is required'),
-  driverPhoneNumber: z.string().regex(/^[6-9]\d{9}$/, 'Must be a valid 10-digit Indian mobile number'),
+  driverPhoneNumber: z.string().regex(/^(?:\+91)?[6-9]\d{9}$/, 'Must be a valid 10-digit Indian mobile number, with optional +91 prefix'),
   driverLicenseExpiry: z.date({ required_error: "Driver's license expiry date is required." }),
   capacity: z.coerce.number().min(1, 'Capacity is required'),
   model: z.string().min(1, 'Model is required'),
@@ -71,7 +71,7 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit, isProPlan }:
     defaultValues: {
       busNumber: '',
       driver: '',
-      driverPhoneNumber: '',
+      driverPhoneNumber: '+91',
       capacity: 40,
       model: '',
       engineType: 'diesel',
@@ -117,7 +117,7 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit, isProPlan }:
       form.reset({
         busNumber: '',
         driver: '',
-        driverPhoneNumber: '',
+        driverPhoneNumber: '+91',
         capacity: 40,
         model: '',
         engineType: 'diesel',
@@ -150,7 +150,7 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit, isProPlan }:
         });
         return;
     }
-    appendStudent({ name: '', parentEmail: '', parentPhoneNumber: '' });
+    appendStudent({ name: '', parentEmail: '', parentPhoneNumber: '+91' });
   };
 
 
@@ -253,7 +253,7 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit, isProPlan }:
                             <FormItem><FormLabel>Driver Name</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
                         )} />
                         <FormField control={form.control} name="driverPhoneNumber" render={({ field }) => (
-                            <FormItem><FormLabel>Driver's Phone</FormLabel><FormControl><Input type="tel" {...field} /></FormControl><FormMessage /></FormItem>
+                            <FormItem><FormLabel>Driver's Phone</FormLabel><FormControl><Input type="text" {...field} /></FormControl><FormMessage /></FormItem>
                         )} />
                         <FormField control={form.control} name="capacity" render={({ field }) => (
                             <FormItem><FormLabel>Max Seating Capacity</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>
@@ -394,7 +394,7 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit, isProPlan }:
                                             render={({ field }) => (
                                                 <FormItem className="flex-1">
                                                     <FormControl>
-                                                        <Input {...field} placeholder="Parent's Phone" />
+                                                        <Input type="text" {...field} placeholder="Parent's Phone" />
                                                     </FormControl>
                                                     <FormMessage />
                                                 </FormItem>

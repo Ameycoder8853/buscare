@@ -18,7 +18,7 @@ const studentSchema = z.object({
   name: z.string().min(1, "Student name can't be empty"),
   parentEmail: z.string().email("Invalid email for parent"),
   password: z.string().min(6, 'Password must be at least 6 characters'),
-  parentPhoneNumber: z.string().regex(/^[6-9]\d{9}$/, 'Must be a valid 10-digit Indian mobile number'),
+  parentPhoneNumber: z.string().regex(/^(?:\+91)?[6-9]\d{9}$/, 'Must be a valid 10-digit Indian mobile number, with optional +91 prefix'),
 });
 
 export default function StudentDetailsStep() {
@@ -28,7 +28,7 @@ export default function StudentDetailsStep() {
     const [parentEmailInput, setParentEmailInput] = useState('');
     const [parentPasswordInput, setParentPasswordInput] = useState('');
     const [parentConfirmPasswordInput, setParentConfirmPasswordInput] = useState('');
-    const [parentPhoneNumberInput, setParentPhoneNumberInput] = useState('');
+    const [parentPhoneNumberInput, setParentPhoneNumberInput] = useState('+91');
     const [showParentPassword, setShowParentPassword] = useState(false);
     const [showParentConfirmPassword, setShowParentConfirmPassword] = useState(false);
 
@@ -77,7 +77,7 @@ export default function StudentDetailsStep() {
             setParentEmailInput('');
             setParentPasswordInput('');
             setParentConfirmPasswordInput('');
-            setParentPhoneNumberInput('');
+            setParentPhoneNumberInput('+91');
         } else {
             const error = result.error.errors[0].message;
             toast({
@@ -112,7 +112,7 @@ export default function StudentDetailsStep() {
                   </div>
                   <div className="space-y-1">
                     <FormLabel className="text-xs">Parent's Phone</FormLabel>
-                    <Input type="tel" value={parentPhoneNumberInput} onChange={(e) => setParentPhoneNumberInput(e.target.value)} placeholder="Parent's Phone Number"/>
+                    <Input type="text" value={parentPhoneNumberInput} onChange={(e) => setParentPhoneNumberInput(e.target.value)} placeholder="Parent's Phone Number"/>
                   </div>
                    <div className="space-y-1">
                     <FormLabel className="text-xs">Parent's Password</FormLabel>

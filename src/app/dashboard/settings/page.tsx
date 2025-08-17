@@ -32,13 +32,13 @@ const managerFormSchema = z.object({
 const profileFormSchema = z.object({
     name: z.string().min(1, 'School name is required.'),
     email: z.string().email('Invalid email address.'),
-    phone: z.string().regex(/^[6-9]\d{9}$/, 'Must be a valid 10-digit Indian mobile number'),
+    phone: z.string().regex(/^(?:\+91)?[6-9]\d{9}$/, 'Must be a valid 10-digit Indian mobile number, with optional +91 prefix'),
     address: z.string().min(1, 'Address is required.'),
     city: z.string().min(1, 'City is required.'),
     district: z.string().min(1, 'District is required.'),
     pincode: z.string().min(1, 'Pincode is required.'),
     principalName: z.string().min(1, "Principal's name is required."),
-    principalPhoneNumber: z.string().regex(/^[6-9]\d{9}$/, 'Must be a valid 10-digit Indian mobile number'),
+    principalPhoneNumber: z.string().regex(/^(?:\+91)?[6-9]\d{9}$/, 'Must be a valid 10-digit Indian mobile number, with optional +91 prefix'),
     photoURL: z.string().optional(),
 });
 
@@ -77,13 +77,13 @@ export default function SettingsPage() {
     defaultValues: {
         name: '',
         email: '',
-        phone: '',
+        phone: '+91',
         address: '',
         city: '',
         district: '',
         pincode: '',
         principalName: '',
-        principalPhoneNumber: '',
+        principalPhoneNumber: '+91',
         photoURL: '',
     }
   });
@@ -302,7 +302,7 @@ export default function SettingsPage() {
                                         <FormItem><FormLabel>Email Address</FormLabel><FormControl><Input type="email" {...field} readOnly /></FormControl><FormMessage /></FormItem>
                                     )} />
                                     <FormField control={profileForm.control} name="phone" render={({ field }) => (
-                                        <FormItem><FormLabel>School Phone Number</FormLabel><FormControl><Input {...field} readOnly={!isEditing} /></FormControl><FormMessage /></FormItem>
+                                        <FormItem><FormLabel>School Phone Number</FormLabel><FormControl><Input type="text" {...field} readOnly={!isEditing} /></FormControl><FormMessage /></FormItem>
                                     )} />
                                     <FormField control={profileForm.control} name="address" render={({ field }) => (
                                         <FormItem><FormLabel>Address</FormLabel><FormControl><Input {...field} readOnly={!isEditing} /></FormControl><FormMessage /></FormItem>
@@ -320,7 +320,7 @@ export default function SettingsPage() {
                                         <FormItem><FormLabel>Principal's Name</FormLabel><FormControl><Input {...field} readOnly={!isEditing} /></FormControl><FormMessage /></FormItem>
                                     )} />
                                      <FormField control={profileForm.control} name="principalPhoneNumber" render={({ field }) => (
-                                        <FormItem><FormLabel>Principal's Phone Number</FormLabel><FormControl><Input {...field} readOnly={!isEditing} /></FormControl><FormMessage /></FormItem>
+                                        <FormItem><FormLabel>Principal's Phone Number</FormLabel><FormControl><Input type="text" {...field} readOnly={!isEditing} /></FormControl><FormMessage /></FormItem>
                                     )} />
                                 </div>
                                 {isEditing && (
