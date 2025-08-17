@@ -18,6 +18,7 @@ import { ThemeToggle } from '@/components/theme-toggle';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
 import { checkAndUpdateBusStatuses } from '@/lib/actions';
+import { useRouter } from 'next/navigation';
 
 
 export default function DashboardPage() {
@@ -29,6 +30,7 @@ export default function DashboardPage() {
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingBus, setEditingBus] = useState<Bus | null>(null);
   const { toast } = useToast();
+  const router = useRouter();
   
   const isProPlan = schoolProfile?.plan?.startsWith('pro_') && schoolProfile?.subscriptionStatus === 'active';
   const busLimit = 2;
@@ -96,29 +98,17 @@ export default function DashboardPage() {
       });
       return;
     }
-    setEditingBus(null);
-    setIsFormOpen(true);
+    router.push('/dashboard/add-bus');
   };
 
-  const handleBusSave = async (busData: Omit<Bus, 'id' | 'schoolId'>, busId?: string) => {
+  const handleBusSave = async (busData: Omit<Bus, 'id' | 'schoolId' | 'status'>, busId?: string) => {
     const schoolId = localStorage.getItem('schoolId') || user?.uid;
     if (!schoolId) return;
-    
-    const busWithStatus = {
-      ...busData,
-      status: 'active' as const // New buses are always active
-    };
 
     if (busId) { // Existing bus
       const busRef = doc(db, 'buses', busId);
       await updateDoc(busRef, busData);
-    } else { // New bus
-       if (!canAddBus) {
-        console.error("Attempted to add bus beyond limit.");
-        return; // Security check
-      }
-      await addDoc(collection(db, 'buses'), { ...busWithStatus, schoolId: schoolId });
-    }
+    } 
   };
 
   const handleTaskToggle = async (busId: string, taskId: string, completed: boolean) => {
