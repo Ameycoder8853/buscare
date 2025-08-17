@@ -43,25 +43,20 @@ const formSchema = z.object({
   inspectionCertificateExpiry: z.date({ required_error: 'Inspection certificate expiry date is required.' }),
   busStops: z.array(z.string()).optional(),
   
-  // Step 2: Driver Details (All optional)
-  driver: z.string().optional(),
-  driverEmail: z.string().email("Invalid email for driver").optional().or(z.literal('')),
-  driverPassword: z.string().optional(),
-  driverConfirmPassword: z.string().optional(),
-  driverPhoneNumber: z.string().optional(),
-  driverLicenseExpiry: z.date().optional(),
+  // Step 2: Driver Details
+  driver: z.string().min(1, "Driver name is required"),
+  driverEmail: z.string().email("Invalid email for driver"),
+  driverPassword: z.string().min(6, "Password must be at least 6 characters"),
+  driverConfirmPassword: z.string().min(6, "Password must be at least 6 characters"),
+  driverPhoneNumber: z.string().min(1, "Driver phone number is required"),
+  driverLicenseExpiry: z.date({ required_error: "Driver's license expiry date is required." }),
 
   // Step 3: Student Details
-  students: z.array(studentSchema).optional(),
+  students: z.array(studentSchema).min(1, "At least one student is required."),
 }).refine(data => {
-    // Only validate passwords if driver password is provided
-    if (data.driverPassword) {
-        if (data.driverPassword.length < 6) return false;
-        return data.driverPassword === data.driverConfirmPassword;
-    }
-    return true;
+    return data.driverPassword === data.driverConfirmPassword;
 }, {
-    message: "Passwords don't match or are less than 6 characters",
+    message: "Passwords don't match",
     path: ["driverConfirmPassword"],
 }).refine(data => {
     return (data.students?.length || 0) <= data.capacity;
@@ -129,8 +124,7 @@ export default function AddBusPage() {
     if (currentStep === STEPS.BUS_DETAILS) {
         fieldsToValidate = ['busNumber', 'model', 'capacity', 'mileage', 'engineType', 'averageDailyMileage', 'lastOilChange', 'tireCondition', 'insuranceExpiry', 'inspectionCertificateExpiry', 'yearOfManufacturing'];
     } else if (currentStep === STEPS.DRIVER_DETAILS) {
-        // Driver details are optional, so we dont need to validate them to proceed.
-        // We can add validation here if some driver fields become mandatory.
+         fieldsToValidate = ['driver', 'driverEmail', 'driverPassword', 'driverConfirmPassword', 'driverPhoneNumber', 'driverLicenseExpiry'];
     }
 
     const isValid = await trigger(fieldsToValidate);
@@ -144,15 +138,6 @@ export default function AddBusPage() {
   };
 
   const onSubmit = async (values: AddBusFormValues) => {
-    // Before submitting, we need to validate the mandatory fields of the first step,
-    // as the user can now submit from any step.
-    const isBusDetailsValid = await trigger(['busNumber', 'model', 'capacity', 'mileage', 'engineType', 'averageDailyMileage', 'lastOilChange', 'tireCondition', 'insuranceExpiry', 'inspectionCertificateExpiry', 'yearOfManufacturing']);
-    if (!isBusDetailsValid) {
-        toast({ title: "Incomplete Bus Details", description: "Please complete the required fields in Step 1.", variant: "destructive"});
-        setCurrentStep(STEPS.BUS_DETAILS);
-        return;
-    }
-
     setIsSaving(true);
     const schoolId = localStorage.getItem('schoolId') || user?.uid;
     if (!schoolId) {
