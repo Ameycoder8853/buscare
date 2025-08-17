@@ -8,13 +8,14 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import Logo from '@/components/logo';
 import { useCreateUserWithEmailAndPassword, useSignInWithGoogle } from 'react-firebase-hooks/auth';
-import { auth, db, sendVerification } from '@/lib/firebase/config';
+import { auth, db } from '@/lib/firebase/config';
 import { FormEvent, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
 import { doc, setDoc, getDoc } from 'firebase/firestore';
 import { Loader2, Eye, EyeOff } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
+import { sendVerificationEmail } from '@/lib/actions';
 
 export default function RegisterPage() {
   const [email, setEmail] = useState('');
@@ -97,7 +98,15 @@ export default function RegisterPage() {
           principalPhoneNumber,
           photoURL: '', // Initially no photo for email signup
         });
-        await sendVerification();
+        
+        const verificationResult = await sendVerificationEmail(email);
+        if (!verificationResult.success) {
+            toast({
+                variant: 'destructive',
+                title: 'Could not send verification email',
+                description: verificationResult.error,
+            });
+        }
         router.push('/auth/verify-email');
       }
     } catch (e) {

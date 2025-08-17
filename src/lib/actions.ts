@@ -159,22 +159,35 @@ export async function checkAndUpdateBusStatuses(args: CheckBusStatusArgs) {
 }
 
 
-export async function sendVerificationEmail(email: string) {
+export async function sendVerificationEmail(email: string): Promise<{ success: boolean, error?: string }> {
   try {
     if (!adminApp) {
         throw new Error("Firebase Admin SDK is not initialized. Check server logs for details.");
     }
     const auth = getAuth(adminApp);
+    // Note: In a real app, you would check if a user with this email exists first.
+    // auth.getUserByEmail(email)
     const link = await auth.generateEmailVerificationLink(email);
     // You would use a real email sending service here (e.g., SendGrid, Mailgun)
+    // For this demo, we'll just log it to the console.
     console.log('------- EMAIL VERIFICATION LINK (normally sent by email) -------');
     console.log(link);
     console.log('----------------------------------------------------------------');
     // For this demo, we'll just return success.
     return { success: true };
-  } catch (error) {
+  } catch (error: any) {
     console.error('Error sending verification email:', error);
-    const errorMessage = error instanceof Error ? error.message : 'An unknown error occurred.';
+    
+    // Provide a more user-friendly error message
+    let errorMessage = 'An unknown error occurred while sending the verification email.';
+    if (error.code === 'auth/user-not-found') {
+        errorMessage = 'No user found with this email address.';
+    } else if (error.code === 'auth/too-many-requests') {
+        errorMessage = 'We have sent too many verification emails to this address recently. Please try again later.';
+    } else if (error instanceof Error) {
+        errorMessage = error.message;
+    }
+
     return { success: false, error: errorMessage };
   }
 }

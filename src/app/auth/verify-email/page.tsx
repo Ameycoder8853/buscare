@@ -4,11 +4,12 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
-import { auth, sendVerification } from "@/lib/firebase/config";
+import { auth } from "@/lib/firebase/config";
 import { Loader2, MailCheck, Send } from "lucide-react";
 import { useAuthState } from "react-firebase-hooks/auth";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { sendVerificationEmail } from "@/lib/actions";
 
 
 export default function VerifyEmailPage() {
@@ -18,19 +19,28 @@ export default function VerifyEmailPage() {
     const [isSendingVerification, setIsSendingVerification] = useState(false);
 
     const handleResendVerification = async () => {
+        if (!user || !user.email) return;
         setIsSendingVerification(true);
         try {
-            await sendVerification();
-            toast({
-                title: 'Verification Email Sent',
-                description: 'A new verification link has been sent to your email address.',
-            });
+            const result = await sendVerificationEmail(user.email);
+            if (result.success) {
+                toast({
+                    title: 'Verification Email Sent',
+                    description: 'A new verification link has been sent to your email address.',
+                });
+            } else {
+                 toast({
+                    variant: 'destructive',
+                    title: 'Error',
+                    description: result.error || 'Failed to send verification email. Please try again.',
+                });
+            }
         } catch (error) {
             console.error(error);
             toast({
                 variant: 'destructive',
                 title: 'Error',
-                description: 'Failed to send verification email. Please try again.',
+                description: 'An unexpected error occurred. Please try again.',
             });
         } finally {
             setIsSendingVerification(false);

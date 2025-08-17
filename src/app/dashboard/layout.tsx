@@ -2,7 +2,7 @@
 'use client';
 
 import { useAuthState } from 'react-firebase-hooks/auth';
-import { auth, sendVerification } from '@/lib/firebase/config';
+import { auth } from '@/lib/firebase/config';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { Loader2, MailWarning, Send } from 'lucide-react';
@@ -10,6 +10,7 @@ import { ChatBot } from '@/components/chat-bot';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
+import { sendVerificationEmail } from '@/lib/actions';
 
 export default function DashboardLayout({
   children,
@@ -29,19 +30,28 @@ export default function DashboardLayout({
   }, [user, loading, router]);
   
   const handleResendVerification = async () => {
+    if (!user || !user.email) return;
     setIsSendingVerification(true);
     try {
-      await sendVerification();
-      toast({
-        title: 'Verification Email Sent',
-        description: 'A new verification link has been sent to your email address.',
-      });
+      const result = await sendVerificationEmail(user.email);
+      if (result.success) {
+        toast({
+            title: 'Verification Email Sent',
+            description: 'A new verification link has been sent to your email address.',
+        });
+      } else {
+        toast({
+            variant: 'destructive',
+            title: 'Error',
+            description: result.error || 'Failed to send verification email. Please try again.',
+        });
+      }
     } catch (error) {
       console.error(error);
       toast({
         variant: 'destructive',
         title: 'Error',
-        description: 'Failed to send verification email. Please try again.',
+        description: 'An unexpected error occurred while sending the verification email.',
       });
     } finally {
       setIsSendingVerification(false);
