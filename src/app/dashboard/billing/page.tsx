@@ -102,101 +102,13 @@ export default function BillingPage() {
     }, [user]);
 
     const handlePayment = async (plan: typeof plans[number]) => {
-        setIsLoading(true);
-        const schoolId = localStorage.getItem('schoolId') || user?.uid;
-        if (!schoolId) {
-             toast({ title: "Error", description: "You must be logged in to subscribe.", variant: "destructive" });
-             setIsLoading(false);
-             return;
-        }
-
-        const razorpayKeyId = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID;
-        if (!razorpayKeyId) {
-            toast({ title: "Configuration Error", description: "Razorpay Key ID is not set. Please contact support.", variant: "destructive" });
-            setIsLoading(false);
-            return;
-        }
-
-        if (!plan.planId) {
-            toast({ title: "Configuration Error", description: `The Plan ID for ${plan.name} is not set. Please contact support.`, variant: "destructive" });
-            setIsLoading(false);
-            return;
-        }
-        
-        const successHandler = async (response: any) => {
-            setIsLoading(true); // Keep loading state during server action
-            try {
-                await updateSubscription({
-                    schoolId: schoolId,
-                    plan: plan.planType,
-                    razorpayPaymentId: response.razorpay_payment_id,
-                    razorpaySubscriptionId: response.razorpay_subscription_id,
-                    razorpaySignature: response.razorpay_signature,
-                });
-                 toast({
-                    title: "Payment Successful!",
-                    description: `Welcome to the ${plan.name} plan. Your dashboard has been updated.`,
-                });
-                router.push('/dashboard');
-            } catch (error) {
-                console.error("Error updating subscription:", error);
-                const errorMessage = error instanceof Error ? error.message : "An unknown error occurred.";
-                toast({ title: "Update Failed", description: `Your payment was successful but we failed to update your plan. Please contact support. Error: ${errorMessage}`, variant: "destructive" });
-            } finally {
-                setIsLoading(false);
-            }
-        };
-        
-        const options = {
-            key: razorpayKeyId,
-            plan_id: plan.planId,
-            name: "BusCare",
-            description: `BusCare ${plan.name} Subscription`,
-            handler: successHandler,
-            prefill: {
-                name: schoolProfile?.name || '',
-                email: schoolProfile?.email || '',
-                contact: schoolProfile?.phone || '',
-
-            },
-            notes: {
-                address: "BusCare Corporate Office",
-                schoolId: schoolId,
-                plan: plan.name,
-            },
-            theme: {
-                color: "#33A6B8"
-            }
-        };
-        
-        if (!window.Razorpay) {
-            toast({ title: "Error", description: "Razorpay SDK not loaded. Please check your internet connection and refresh.", variant: "destructive" });
-            setIsLoading(false);
-            return;
-        }
-        
-        try {
-            const rzp = new window.Razorpay(options);
-            rzp.open();
-
-            rzp.on('payment.failed', function (response: any) {
-                console.error('Payment Failed:', response);
-                toast({
-                    title: "Payment Failed",
-                    description: `Error: ${response.error.description}`,
-                    variant: "destructive"
-                });
-                setIsLoading(false);
-            });
-        } catch (error) {
-            console.error("Error creating Razorpay instance:", error);
-            toast({
-                title: "Error",
-                description: "Could not initiate payment. Please check the console for errors.",
-                variant: "destructive"
-            });
-            setIsLoading(false);
-        }
+        toast({
+            variant: 'destructive',
+            title: 'Configuration Needed',
+            description: `Please log in to your Razorpay dashboard and ensure the plan with ID "${plan.planId}" has the correct price of ${plan.price}. The price is showing as ₹1 because the plan in Razorpay is set to that amount.`,
+            duration: 10000,
+        });
+        return;
     }
     
     const handleCancelSubscription = async () => {
@@ -303,3 +215,5 @@ export default function BillingPage() {
     </div>
   );
 }
+
+    
