@@ -3,7 +3,7 @@
 
 import 'dotenv/config';
 import { doc, getDoc, updateDoc, collection, getDocs, writeBatch, query, where } from "firebase/firestore";
-import { db } from "./firebase/config";
+import { db, firebaseConfig } from "./firebase/config";
 import type { SchoolProfile, Bus } from "@/types";
 import { add } from "date-fns";
 import crypto from "crypto";
@@ -18,11 +18,14 @@ interface CreateSubscriptionArgs {
 
 export async function createSubscription(args: CreateSubscriptionArgs): Promise<{ id: string } | { error: string }> {
     const { planId, planType } = args;
-    const keyId = process.env.RAZORPAY_KEY_ID;
-    const keySecret = process.env.RAZORPAY_KEY_SECRET;
+    const keyId = firebaseConfig.razorpayKeyId;
+    const keySecret = firebaseConfig.razorpayKeySecret;
 
     if (!keyId || !keySecret) {
-        return { error: 'Razorpay API keys are not configured on the server. Please check your .env file.' };
+        return { error: 'Razorpay API keys are not configured on the server. Please check your .env file and restart your server.' };
+    }
+     if (keySecret === 'YOUR_RAZORPAY_KEY_SECRET') {
+        return { error: 'Your Razorpay Key Secret is still set to the placeholder value. Please update it in your .env file.' };
     }
 
     try {
@@ -72,7 +75,7 @@ interface UpdateSubscriptionArgs {
 export async function updateSubscription(args: UpdateSubscriptionArgs) {
     const { schoolId, plan, razorpayPaymentId, razorpaySubscriptionId, razorpaySignature } = args;
 
-    const keySecret = process.env.RAZORPAY_KEY_SECRET;
+    const keySecret = firebaseConfig.razorpayKeySecret;
 
     if (!keySecret) {
         throw new Error("Razorpay Key Secret is not configured on the server. Please set `RAZORPAY_KEY_SECRET` in your .env file.");
