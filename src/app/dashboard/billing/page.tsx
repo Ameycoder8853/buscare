@@ -154,8 +154,8 @@ export default function BillingPage() {
                 },
                 theme: {
                     color: "#33A6B8",
-                    fullscreen: true,
-                }
+                },
+                fullscreen: true,
             };
             
             const rzp = new window.Razorpay(options);
