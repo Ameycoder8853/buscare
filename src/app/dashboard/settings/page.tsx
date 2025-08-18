@@ -107,8 +107,8 @@ export default function SettingsPage() {
           setSchoolProfile(data);
           profileForm.reset({
               ...data,
-              phone: data.phone.replace('+91', ''),
-              principalPhoneNumber: data.principalPhoneNumber.replace('+91', ''),
+              phone: data.phone ? data.phone.replace('+91', '') : '',
+              principalPhoneNumber: data.principalPhoneNumber ? data.principalPhoneNumber.replace('+91', '') : '',
           });
         }
         if (view === 'profile') setLoadingData(false);
@@ -228,8 +228,8 @@ export default function SettingsPage() {
     if(schoolProfile) {
       profileForm.reset({
         ...schoolProfile,
-        phone: schoolProfile.phone.replace('+91', ''),
-        principalPhoneNumber: schoolProfile.principalPhoneNumber.replace('+91', ''),
+        phone: schoolProfile.phone ? schoolProfile.phone.replace('+91', '') : '',
+        principalPhoneNumber: schoolProfile.principalPhoneNumber ? schoolProfile.principalPhoneNumber.replace('+91', '') : '',
       });
     }
     setIsEditing(false);
