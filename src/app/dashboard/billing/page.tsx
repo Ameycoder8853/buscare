@@ -208,7 +208,7 @@ export default function BillingPage() {
             </div>
       </header>
        <main className="flex-1 p-4 sm:px-6 sm:py-0 md:gap-8 md:p-6">
-        <div className="max-w-5xl mx-auto py-8">
+        <div className="max-w-7xl mx-auto py-8">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
                 {plans.map((plan) => {
                     const isCurrent = plan.planType === currentPlan;
