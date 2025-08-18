@@ -153,9 +153,8 @@ export default function BillingPage() {
                     contact: schoolProfile?.phone || '',
                 },
                 theme: {
-                    color: "#33A6B8",
+                    color: "hsl(200 70% 50%)",
                 },
-                fullscreen: true,
             };
             
             const rzp = new window.Razorpay(options);
@@ -276,3 +275,4 @@ export default function BillingPage() {
     </div>
   );
 }
+
