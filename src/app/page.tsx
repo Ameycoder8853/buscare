@@ -15,7 +15,8 @@ import {
   Wrench,
   Siren,
   Route,
-  ClipboardList
+  ClipboardList,
+  LayoutDashboard
 } from "lucide-react";
 import { ScrollReveal } from "@/components/ScrollReveal";
 import { useAuthState } from "react-firebase-hooks/auth";
@@ -284,7 +285,14 @@ export default function LandingPage() {
                 variant="secondary"
                 className="bg-primary-foreground text-primary hover:bg-primary-foreground/90 font-medium rounded-full text-lg px-8 py-4 transition-transform hover:scale-105"
               >
-                <Link href="/signup">Sign Up Today</Link>
+                {user ? (
+                    <Link href="/dashboard">
+                        <LayoutDashboard className="mr-2 h-5 w-5" />
+                        Go to Dashboard
+                    </Link>
+                ) : (
+                    <Link href="/signup">Sign Up Today</Link>
+                )}
               </Button>
             </section>
           </ScrollReveal>
