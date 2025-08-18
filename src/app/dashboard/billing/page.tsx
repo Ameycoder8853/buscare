@@ -104,7 +104,7 @@ export default function BillingPage() {
     const handlePayment = async (plan: typeof plans[number]) => {
         setIsLoading(true);
         const schoolId = localStorage.getItem('schoolId') || user?.uid;
-        if (!schoolId || !user || !plan.planId) {
+        if (!schoolId || !user || !plan.planId || !schoolProfile) {
             toast({ title: "Error", description: "Could not initiate payment. User or plan not found.", variant: "destructive" });
             setIsLoading(false);
             return;
@@ -112,7 +112,13 @@ export default function BillingPage() {
 
         try {
             // Step 1: Create a subscription on the server
-            const subscriptionResult = await createSubscription({ planId: plan.planId, planType: plan.planType });
+            const subscriptionResult = await createSubscription({ 
+                planId: plan.planId, 
+                planType: plan.planType,
+                schoolName: schoolProfile.name,
+                schoolEmail: schoolProfile.email,
+                schoolPhone: schoolProfile.phone,
+            });
             
             if ('error' in subscriptionResult) {
                 throw new Error(subscriptionResult.error);
@@ -153,7 +159,7 @@ export default function BillingPage() {
                     contact: schoolProfile?.phone || '',
                 },
                 theme: {
-                    color: "hsl(200 70% 50%)",
+                    color: "#33A6B8",
                 },
             };
             

@@ -11,13 +11,56 @@ import { getAuth } from 'firebase-admin/auth';
 import { getAdminApp } from "./firebase/admin-config";
 import Razorpay from 'razorpay';
 
+interface CreateCustomerArgs {
+    name: string;
+    email: string;
+    phone: string;
+}
+
+// New function to create a customer in Razorpay
+async function createRazorpayCustomer(args: CreateCustomerArgs) {
+    const { name, email, phone } = args;
+    const keyId = firebaseConfig.razorpayKeyId;
+    const keySecret = firebaseConfig.razorpayKeySecret;
+
+    if (!keyId || !keySecret || keySecret === 'YOUR_RAZORPAY_KEY_SECRET') {
+        throw new Error('Razorpay API keys are not configured correctly.');
+    }
+    
+    const instance = new Razorpay({
+        key_id: keyId,
+        key_secret: keySecret,
+    });
+
+    try {
+        const customer = await instance.customers.create({
+            name,
+            email,
+            contact: phone,
+        });
+        return customer;
+    } catch (error) {
+        console.error("Error creating Razorpay customer:", error);
+        // Check if customer already exists
+        if ((error as any).error?.code === 'BAD_REQUEST_ERROR' && (error as any).error?.field === 'email') {
+            // In a real app, you'd fetch the existing customer. For this demo, we'll just re-throw.
+            throw new Error(`A customer with email ${email} may already exist.`);
+        }
+        throw error;
+    }
+}
+
+
 interface CreateSubscriptionArgs {
     planId: string;
     planType: string;
+    schoolName: string;
+    schoolEmail: string;
+    schoolPhone: string;
 }
 
 export async function createSubscription(args: CreateSubscriptionArgs): Promise<{ id: string } | { error: string }> {
-    const { planId, planType } = args;
+    const { planId, planType, schoolName, schoolEmail, schoolPhone } = args;
     const keyId = firebaseConfig.razorpayKeyId;
     const keySecret = firebaseConfig.razorpayKeySecret;
 
@@ -33,11 +76,16 @@ export async function createSubscription(args: CreateSubscriptionArgs): Promise<
             key_id: keyId,
             key_secret: keySecret,
         });
+
+        // Step 1: Create a customer in Razorpay
+        const customer = await createRazorpayCustomer({ name: schoolName, email: schoolEmail, phone: schoolPhone });
         
-        const total_count = planType === 'pro_yearly' ? 1 : 12;
+        // Set a long total_count for recurring plans to keep them 'active'
+        const total_count = planType === 'pro_yearly' ? 5 : 60; // 5 years or 60 months
 
         const subscription = await instance.subscriptions.create({
             plan_id: planId,
+            customer_id: customer.id,
             customer_notify: 1,
             total_count: total_count,
         });
