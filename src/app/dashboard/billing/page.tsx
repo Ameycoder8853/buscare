@@ -153,7 +153,8 @@ export default function BillingPage() {
                     contact: schoolProfile?.phone || '',
                 },
                 theme: {
-                    color: "#16A34A"
+                    color: "#33A6B8",
+                    fullscreen: true,
                 }
             };
             
