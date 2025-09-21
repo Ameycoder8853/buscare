@@ -101,8 +101,7 @@ export default function DashboardPage() {
       });
       return;
     }
-    setEditingBus(null);
-    setIsFormOpen(true);
+    router.push('/dashboard/add-bus');
   };
 
   const handleBusSave = async (busData: Omit<Bus, 'id' | 'schoolId' | 'status'>, busId?: string) => {

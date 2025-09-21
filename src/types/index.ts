@@ -1,5 +1,4 @@
 
-
 export interface Stop {
   name: string;
   lat: number;
@@ -24,7 +23,6 @@ export interface Student {
   id: string;
   name: string;
   class: string;
-  // parentUserId: string; // This can be implicitly linked via the parent document
   parentContact: string;
   emergencyContact: string;
   pickupStop: Stop;
