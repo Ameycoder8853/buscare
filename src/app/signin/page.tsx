@@ -17,12 +17,12 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { collection, getDocs, query, where, doc, getDoc, setDoc } from 'firebase/firestore';
 import { Separator } from '@/components/ui/separator';
 
-type Role = 'school' | 'parent' | 'manager' | 'driver';
+type Role = 'admin' | 'parent' | 'driver';
 
 export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [role, setRole] = useState<Role>('school');
+  const [role, setRole] = useState<Role>('admin');
   const [showPassword, setShowPassword] = useState(false);
   const [signInWithEmailAndPassword, user, loading, error] = useSignInWithEmailAndPassword(auth);
   const [signInWithGoogle, googleUser, googleLoading, googleError] = useSignInWithGoogle(auth);
@@ -30,160 +30,36 @@ export default function LoginPage() {
   const { toast } = useToast();
   const [isLoggingIn, setIsLoggingIn] = useState(false);
 
-  const handleParentLogin = async () => {
+
+  const handleLogin = async () => {
     setIsLoggingIn(true);
     try {
-      const q = query(collection(db, 'parents'), where('email', '==', email), where('password', '==', password));
-      const querySnapshot = await getDocs(q);
-      if (querySnapshot.empty) {
-        toast({
-          variant: 'destructive',
-          title: 'Error signing in',
-          description: 'Invalid email or password for parent.',
-        });
-      } else {
-        const parentDoc = querySnapshot.docs[0];
-        // In a real app, you'd use a secure token.
-        // For this demo, we store the parent's email in localStorage to "log them in".
-        localStorage.setItem('parentEmail', parentDoc.data().email);
-        router.push('/parent/dashboard');
-      }
-    } catch (e) {
-      console.error(e);
-      toast({
-        variant: 'destructive',
-        title: 'Login Error',
-        description: 'An unexpected error occurred.',
-      });
-    } finally {
-      setIsLoggingIn(false);
-    }
-  };
-
-  const handleDriverLogin = async () => {
-    setIsLoggingIn(true);
-    try {
-      const q = query(collection(db, 'drivers'), where('email', '==', email), where('password', '==', password));
-      const querySnapshot = await getDocs(q);
-      if (querySnapshot.empty) {
-        toast({
-          variant: 'destructive',
-          title: 'Error signing in',
-          description: 'Invalid email or password for driver.',
-        });
-      } else {
-        const driverDoc = querySnapshot.docs[0];
-        localStorage.setItem('driverEmail', driverDoc.data().email);
-        router.push('/driver/dashboard');
-      }
-    } catch (e) {
-      console.error(e);
-      toast({
-        variant: 'destructive',
-        title: 'Login Error',
-        description: 'An unexpected error occurred.',
-      });
-    } finally {
-      setIsLoggingIn(false);
-    }
-  };
-
-  const handleManagerLogin = async () => {
-    setIsLoggingIn(true);
-    try {
-      const q = query(collection(db, 'managers'), where('email', '==', email), where('password', '==', password));
-      const querySnapshot = await getDocs(q);
-      if (querySnapshot.empty) {
-        toast({
-          variant: 'destructive',
-          title: 'Error signing in',
-          description: 'Invalid email or password for manager.',
-        });
-      } else {
-        const managerDoc = querySnapshot.docs[0];
-        localStorage.setItem('managerEmail', managerDoc.data().email);
-        localStorage.setItem('schoolId', managerDoc.data().schoolId); // Store schoolId for the manager
-        router.push('/dashboard');
-      }
-    } catch (e) {
-      console.error(e);
-      toast({
-        variant: 'destructive',
-        title: 'Login Error',
-        description: 'An unexpected error occurred.',
-      });
-    } finally {
-      setIsLoggingIn(false);
-    }
-  };
-
-
-  const handleSchoolLogin = async () => {
-    setIsLoggingIn(true);
-    try {
-      const res = await signInWithEmailAndPassword(email, password);
-      if (res) {
-        localStorage.removeItem('managerEmail'); // Clear manager session
-        localStorage.setItem('schoolId', res.user.uid);
-        router.push('/dashboard');
-      } else {
-         // This block will be entered if `res` is undefined, which can happen on error.
-         // We'll let the useEffect handle the specific error message.
-      }
-    } catch (e) {
-      console.error(e);
-    } finally {
-      setIsLoggingIn(false);
-    }
-  };
-  
-  const handleGoogleSignIn = async () => {
-    setIsLoggingIn(true);
-    try {
-      const res = await signInWithGoogle();
-      if (res) {
-        const user = res.user;
-        const schoolDocRef = doc(db, 'schools', user.uid);
-        const schoolDoc = await getDoc(schoolDocRef);
-
-        // If it's a new user signing in with Google, create their school profile
-        if (!schoolDoc.exists()) {
-            await setDoc(schoolDocRef, {
-                name: user.displayName || 'New School',
-                email: user.email,
-                photoURL: user.photoURL || '',
-                phone: '',
-                address: '',
-                city: '',
-                district: '',
-                pincode: '',
-                principalName: '',
-                principalPhoneNumber: '',
-            });
+        const res = await signInWithEmailAndPassword(email, password);
+        if (res) {
+            const user = res.user;
+            // TODO: In a real app, you'd check a `users` collection for the role claim.
+            // For this demo, we'll route based on the selected role radio button.
+            localStorage.setItem('schoolId', user.uid); // For Admin
+            
+            if (role === 'admin') {
+                 router.push('/dashboard');
+            } else if (role === 'parent') {
+                router.push('/parent/dashboard');
+            } else if (role === 'driver') {
+                router.push('/driver/dashboard');
+            }
         }
-        localStorage.setItem('schoolId', user.uid);
-        router.push('/dashboard');
-      }
     } catch (e) {
       console.error(e);
-      toast({ variant: 'destructive', title: 'Google Sign-In Error' });
     } finally {
-      setIsLoggingIn(false);
+        setIsLoggingIn(false);
     }
-  };
+  }
 
 
   const handleSignIn = async (e: FormEvent) => {
     e.preventDefault();
-    if (role === 'school') {
-      await handleSchoolLogin();
-    } else if (role === 'parent') {
-      await handleParentLogin();
-    } else if (role === 'driver') {
-      await handleDriverLogin();
-    } else if (role === 'manager') {
-        await handleManagerLogin();
-    }
+    await handleLogin();
   };
 
   useEffect(() => {
@@ -248,17 +124,17 @@ export default function LoginPage() {
             <div className="space-y-4">
                 <div className="space-y-2">
                 <Label>Sign in as</Label>
-                <RadioGroup defaultValue="school" onValueChange={(value) => setRole(value as Role)} className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-4">
+                 <RadioGroup defaultValue="admin" onValueChange={(value) => setRole(value as Role)} className="grid grid-cols-3 gap-4">
                     <div>
-                    <RadioGroupItem value="school" id="school" className="peer sr-only" />
-                    <Label htmlFor="school" className="flex h-full flex-col items-center justify-center rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary">
-                        School
+                    <RadioGroupItem value="admin" id="admin" className="peer sr-only" />
+                    <Label htmlFor="admin" className="flex h-full flex-col items-center justify-center rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary">
+                        Admin
                     </Label>
                     </div>
-                    <div>
-                    <RadioGroupItem value="manager" id="manager" className="peer sr-only" />
-                    <Label htmlFor="manager" className="flex h-full flex-col items-center justify-center rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary">
-                        Manager
+                     <div>
+                    <RadioGroupItem value="driver" id="driver" className="peer sr-only" />
+                    <Label htmlFor="driver" className="flex h-full flex-col items-center justify-center rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary">
+                        Driver
                     </Label>
                     </div>
                     <div>
@@ -267,73 +143,31 @@ export default function LoginPage() {
                         Parent
                     </Label>
                     </div>
-                    <div>
-                    <RadioGroupItem value="driver" id="driver" className="peer sr-only" />
-                    <Label htmlFor="driver" className="flex h-full flex-col items-center justify-center rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary">
-                        Driver
-                    </Label>
-                    </div>
                 </RadioGroup>
             </div>
-            {role !== 'school' ? (
-                 <form onSubmit={handleSignIn}>
-                    <div className="space-y-4 mt-4">
-                        <div className="space-y-2">
-                        <Label htmlFor="email">Email</Label>
-                        <Input id="email" type="email" placeholder="you@example.com" required value={email} onChange={(e) => setEmail(e.target.value)} />
-                        </div>
-                        <div className="space-y-2">
-                          <Label htmlFor="password">Password</Label>
-                          <div className="relative">
-                            <Input id="password" type={showPassword ? 'text' : 'password'} required value={password} onChange={(e) => setPassword(e.target.value)} />
-                             <Button type="button" variant="ghost" size="icon" className="absolute top-0 right-0 h-full px-3" onClick={() => setShowPassword(!showPassword)}>
-                                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                             </Button>
-                          </div>
+             <form onSubmit={handleSignIn}>
+                <div className="space-y-4 mt-4">
+                    <div className="space-y-2">
+                    <Label htmlFor="email">Email</Label>
+                    <Input id="email" type="email" placeholder="you@example.com" required value={email} onChange={(e) => setEmail(e.target.value)} />
+                    </div>
+                    <div className="space-y-2">
+                        <Label htmlFor="password">Password</Label>
+                        <div className="relative">
+                        <Input id="password" type={showPassword ? 'text' : 'password'} required value={password} onChange={(e) => setPassword(e.target.value)} />
+                            <Button type="button" variant="ghost" size="icon" className="absolute top-0 right-0 h-full px-3" onClick={() => setShowPassword(!showPassword)}>
+                            {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                            </Button>
                         </div>
                     </div>
-                    <div className="mt-6 flex flex-col gap-4">
-                        <Button type="submit" className="w-full" disabled={isLoading}>
-                        {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                        Sign In
-                        </Button>
-                    </div>
-                </form>
-            ) : (
-                <>
-                    <form onSubmit={handleSignIn}>
-                        <div className="space-y-4 mt-4">
-                            <div className="space-y-2">
-                            <Label htmlFor="email">Email</Label>
-                            <Input id="email" type="email" placeholder="you@example.com" required value={email} onChange={(e) => setEmail(e.target.value)} />
-                            </div>
-                            <div className="space-y-2">
-                              <Label htmlFor="password">Password</Label>
-                              <div className="relative">
-                                <Input id="password" type={showPassword ? 'text' : 'password'} required value={password} onChange={(e) => setPassword(e.target.value)} />
-                                <Button type="button" variant="ghost" size="icon" className="absolute top-0 right-0 h-full px-3" onClick={() => setShowPassword(!showPassword)}>
-                                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                                </Button>
-                              </div>
-                            </div>
-                        </div>
-                         <Button type="submit" className="mt-6 w-full" disabled={isLoading}>
-                            {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                            Sign In With Email
-                        </Button>
-                    </form>
-                    <div className="my-4 flex items-center">
-                        <Separator className="flex-1" />
-                        <span className="mx-4 text-xs text-muted-foreground">OR</span>
-                        <Separator className="flex-1" />
-                    </div>
-                    <Button variant="outline" className="w-full" onClick={handleGoogleSignIn} disabled={isLoading}>
-                        {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                        Sign In with Google
+                </div>
+                <div className="mt-6 flex flex-col gap-4">
+                    <Button type="submit" className="w-full" disabled={isLoading}>
+                    {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                    Sign In
                     </Button>
-                </>
-            )}
-
+                </div>
+            </form>
             </div>
             <div className="mt-4 text-center text-sm">
               Don't have a school account?{' '}

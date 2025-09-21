@@ -1,13 +1,13 @@
 
 'use client';
 
-import type { Bus, Student } from '@/types';
+import type { Bus } from '@/types';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { MaintenanceList } from '@/components/maintenance-list';
-import { BusFront, Calendar, MoreVertical, Thermometer, User, Users, Phone, MapPin, ShieldCheck, FileText, Mail, AlertTriangle, GanttChartSquare } from 'lucide-react';
+import { BusFront, Calendar, MoreVertical, User, Users, Phone, MapPin, ShieldCheck, FileText, AlertTriangle, Route as RouteIcon, ShieldAlert } from 'lucide-react';
 import { Badge } from './ui/badge';
 import { format } from 'date-fns';
 import { Alert, AlertDescription } from './ui/alert';
@@ -26,28 +26,27 @@ export function BusCard({ bus, onEdit, onDelete, onTaskToggle, viewMode = 'schoo
   const upcomingTasks = bus.maintenanceSchedule.filter(task => !task.completed).length;
 
   const isBusDisabled = bus.status === 'disabled';
+  const isEmergency = bus.status === 'emergency';
   const canEdit = (viewMode === 'school' || viewMode === 'driver') && !isBusDisabled;
   const canDelete = viewMode === 'school';
   const isParentView = viewMode === 'parent';
 
   return (
-    <Card className={`flex flex-col overflow-hidden transition-all hover:shadow-lg ${isBusDisabled ? 'bg-muted/50 border-dashed' : ''}`}>
+    <Card className={`flex flex-col overflow-hidden transition-all hover:shadow-lg ${isBusDisabled ? 'bg-muted/50 border-dashed' : ''} ${isEmergency ? 'border-destructive shadow-lg' : ''}`}>
       <CardHeader className="flex flex-row items-start justify-between gap-4">
         <div>
            <div className="flex items-center gap-2">
-            <CardTitle className="font-headline text-xl">{bus.busNumber} - {bus.model}</CardTitle>
+            <CardTitle className="font-headline text-xl">{bus.regNo} - {bus.brand} {bus.model}</CardTitle>
             {isBusDisabled && <Badge variant="destructive">Disabled</Badge>}
+            {bus.status === 'in_trip' && <Badge variant="secondary">In Trip</Badge>}
+            {isEmergency && <Badge variant="destructive" className="animate-pulse">EMERGENCY</Badge>}
           </div>
           <div className="flex items-center gap-2">
             <User className="h-4 w-4 text-muted-foreground" /> 
-            <CardDescription>Driver: {bus.driver || 'N/A'}</CardDescription>
-          </div>
-          <div className="flex items-center gap-2">
-            <Phone className="h-4 w-4 text-muted-foreground" /> 
-            <CardDescription>{bus.driverPhoneNumber || 'N/A'}</CardDescription>
+            <CardDescription>Driver ID: {bus.driverAssigned || 'N/A'}</CardDescription>
           </div>
         </div>
-        {(canDelete) && (
+        {(canDelete || viewMode === 'driver') && (
             <DropdownMenu>
             <DropdownMenuTrigger asChild>
                 <Button variant="ghost" size="icon" className="h-8 w-8 flex-shrink-0">
@@ -56,7 +55,8 @@ export function BusCard({ bus, onEdit, onDelete, onTaskToggle, viewMode = 'schoo
                 </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-                {canEdit && onEdit && <DropdownMenuItem onClick={() => onEdit(bus)}>Edit</DropdownMenuItem>}
+                {canEdit && onEdit && <DropdownMenuItem onClick={() => onEdit(bus)}>Edit Details</DropdownMenuItem>}
+                {viewMode === 'driver' && <DropdownMenuItem>Start Trip</DropdownMenuItem>}
                 {canDelete && onDelete && (
                     <DropdownMenuItem onClick={() => onDelete(bus.id)} className="text-destructive">
                     Delete
@@ -71,7 +71,7 @@ export function BusCard({ bus, onEdit, onDelete, onTaskToggle, viewMode = 'schoo
             <Alert variant="destructive">
                 <AlertTriangle className="h-4 w-4" />
                 <AlertDescription>
-                    This bus is temporarily disabled in the app because the school's subscription has expired. It will be re-enabled once the subscription is renewed.
+                    This bus is temporarily disabled. Contact admin for details.
                 </AlertDescription>
             </Alert>
         )}
@@ -80,24 +80,26 @@ export function BusCard({ bus, onEdit, onDelete, onTaskToggle, viewMode = 'schoo
             <Users className="h-4 w-4" /> <span className="text-foreground">{bus.capacity} Seats</span>
           </div>
            <div className="flex items-center gap-2 text-muted-foreground">
-            <GanttChartSquare className="h-4 w-4" /> <span className="text-foreground">MFG: {bus.yearOfManufacturing}</span>
+            <RouteIcon className="h-4 w-4" /> <span className="text-foreground">Route: {bus.assignedRouteId || 'Not Assigned'}</span>
           </div>
           <div className="flex items-center gap-2 text-muted-foreground">
             <BusFront className="h-4 w-4" /> <span className="text-foreground">{bus.mileage.toLocaleString()} km</span>
           </div>
           <div className="flex items-center gap-2 text-muted-foreground capitalize">
-            <Thermometer className="h-4 w-4" /> <span className="text-foreground">{bus.engineType}</span>
-          </div>
-          <div className="flex items-center gap-2 text-muted-foreground capitalize">
-            <User className="h-4 w-4" /> <span className="text-foreground">{bus.tireCondition} Tires</span>
-          </div>
-          <div className="flex items-center gap-2 text-muted-foreground">
-            <FileText className="h-4 w-4" /> <span className="text-foreground">License Exp: {bus.driverLicenseExpiry ? format(new Date(bus.driverLicenseExpiry), 'MM/dd/yy') : 'N/A'}</span>
+            <FileText className="h-4 w-4" /> <span className="text-foreground">Fitness: {bus.fitnessExpiry ? format(new Date(bus.fitnessExpiry), 'MM/dd/yy') : 'N/A'}</span>
           </div>
            <div className="flex items-center gap-2 text-muted-foreground">
-            <ShieldCheck className="h-4 w-4" /> <span className="text-foreground">Inspect Exp: {bus.inspectionCertificateExpiry ? format(new Date(bus.inspectionCertificateExpiry), 'MM/dd/yy') : 'N/A'}</span>
+            <ShieldCheck className="h-4 w-4" /> <span className="text-foreground">Insurance: {bus.insuranceExpiry ? format(new Date(bus.insuranceExpiry), 'MM/dd/yy') : 'N/A'}</span>
           </div>
         </div>
+        
+        {viewMode === 'driver' && (
+            <Button variant="destructive" className="w-full gap-2">
+                <ShieldAlert className="h-5 w-5" />
+                Emergency
+            </Button>
+        )}
+
 
         <Accordion type="multiple" className="w-full" defaultValue={['maintenance']} disabled={isBusDisabled}>
           <AccordionItem value="maintenance">
@@ -120,18 +122,14 @@ export function BusCard({ bus, onEdit, onDelete, onTaskToggle, viewMode = 'schoo
                 <AccordionTrigger className="rounded-md bg-muted/50 px-4 py-2 text-sm font-semibold hover:no-underline">
                 <div className="flex items-center gap-2">
                     <Users className="h-4 w-4" />
-                    <span>{bus.students?.length || 0} Students</span>
+                    <span>{bus.students?.length || 0} Students on this route</span>
                 </div>
                 </AccordionTrigger>
                 <AccordionContent className="pt-2 px-4 space-y-2">
                 {bus.students?.length > 0 ? (
-                    bus.students.map((student: Student, index: number) => (
+                    bus.students.map((studentId: string, index: number) => (
                     <div key={index} className="text-sm flex justify-between items-center">
-                        <span>{student.name}</span>
-                        <div className="flex items-center gap-1 text-muted-foreground">
-                        <Mail className="h-3 w-3" />
-                        <span>{student.parentEmail}</span>
-                        </div>
+                        <span>Student ID: {studentId}</span>
                     </div>
                     ))
                 ) : (
@@ -140,20 +138,20 @@ export function BusCard({ bus, onEdit, onDelete, onTaskToggle, viewMode = 'schoo
                 </AccordionContent>
             </AccordionItem>
           )}
-          <AccordionItem value="bus-stops" className="border-b-0">
+          <AccordionItem value="documents" className="border-b-0">
             <AccordionTrigger className="rounded-md bg-muted/50 px-4 py-2 text-sm font-semibold hover:no-underline">
               <div className="flex items-center gap-2">
                 <MapPin className="h-4 w-4" />
-                <span>{bus.busStops?.length || 0} Bus Stops</span>
+                <span>Documents</span>
               </div>
             </AccordionTrigger>
             <AccordionContent className="pt-2 px-4">
-              {bus.busStops?.length > 0 ? (
+              {bus.documents && Object.keys(bus.documents).length > 0 ? (
                 <div className="flex flex-wrap gap-2">
-                  {bus.busStops.map(stop => <Badge key={stop} variant="outline">{stop}</Badge>)}
+                  {Object.entries(bus.documents).map(([name, url]) => <Button asChild variant="link" key={name}><a href={url} target="_blank" rel="noopener noreferrer">{name}</a></Button>)}
                 </div>
               ) : (
-                <p className="text-sm text-muted-foreground">No bus stops assigned.</p>
+                <p className="text-sm text-muted-foreground">No documents uploaded.</p>
               )}
             </AccordionContent>
           </AccordionItem>
