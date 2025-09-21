@@ -20,8 +20,8 @@ interface CreateCustomerArgs {
 // New function to create a customer in Razorpay
 async function createRazorpayCustomer(args: CreateCustomerArgs) {
     const { name, email, phone } = args;
-    const keyId = firebaseConfig.razorpayKeyId;
-    const keySecret = firebaseConfig.razorpayKeySecret;
+    const keyId = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID;
+    const keySecret = process.env.RAZORPAY_KEY_SECRET;
 
     if (!keyId || !keySecret || keySecret === 'YOUR_RAZORPAY_KEY_SECRET') {
         throw new Error('Razorpay API keys are not configured correctly.');
@@ -61,8 +61,8 @@ interface CreateSubscriptionArgs {
 
 export async function createSubscription(args: CreateSubscriptionArgs): Promise<{ id: string } | { error: string }> {
     const { planId, planType, schoolName, schoolEmail, schoolPhone } = args;
-    const keyId = firebaseConfig.razorpayKeyId;
-    const keySecret = firebaseConfig.razorpayKeySecret;
+    const keyId = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID;
+    const keySecret = process.env.RAZORPAY_KEY_SECRET;
 
     if (!keyId || !keySecret) {
         return { error: 'Razorpay API keys are not configured on the server. Please check your .env file and restart your server.' };
@@ -123,7 +123,7 @@ interface UpdateSubscriptionArgs {
 export async function updateSubscription(args: UpdateSubscriptionArgs) {
     const { schoolId, plan, razorpayPaymentId, razorpaySubscriptionId, razorpaySignature } = args;
 
-    const keySecret = firebaseConfig.razorpayKeySecret;
+    const keySecret = process.env.RAZORPAY_KEY_SECRET;
 
     if (!keySecret) {
         throw new Error("Razorpay Key Secret is not configured on the server. Please set `RAZORPAY_KEY_SECRET` in your .env file.");

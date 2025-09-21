@@ -43,7 +43,7 @@ export function BusCard({ bus, onEdit, onDelete, onTaskToggle, viewMode = 'schoo
           </div>
           <div className="flex items-center gap-2">
             <User className="h-4 w-4 text-muted-foreground" /> 
-            <CardDescription>Driver ID: {bus.driverAssigned || 'N/A'}</CardDescription>
+            <CardDescription>Driver: {bus.driverAssigned || 'N/A'}</CardDescription>
           </div>
         </div>
         {(canDelete || viewMode === 'driver') && (
