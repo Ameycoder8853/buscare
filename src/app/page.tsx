@@ -28,19 +28,19 @@ const whyChooseFeatures = [
     icon: ShieldCheck,
     title: "AI Maintenance",
     desc: "AI-powered scheduling predicts and assigns maintenance, ensuring your fleet is always safe and compliant.",
-    color: "text-blue-400",
+    color: "text-blue-500",
   },
   {
     icon: Users,
     title: "Role-Based Access",
-    desc: "Dedicated dashboards for Admins, Managers, and Drivers, providing the right info to the right people.",
-    color: "text-purple-400",
+    desc: "Dedicated dashboards for Admins, Drivers, and Parents, providing the right info to the right people.",
+    color: "text-purple-500",
   },
   {
-    icon: Bus,
-    title: "Complete Fleet Management",
-    desc: "Easily add, edit, and track every bus. View key details like mileage, driver info, and capacity.",
-    color: "text-pink-400",
+    icon: Route,
+    title: "Live Tracking & Routes",
+    desc: "Real-time bus location tracking and efficient route management for admins.",
+    color: "text-green-500",
   },
 ];
 
@@ -49,40 +49,40 @@ const howItWorks = [
   {
     step: "01",
     title: "Register Your School",
-    description: "Start by creating an account for your school to get access to the dashboard.",
+    description: "Start by creating an account for your school to get access to the admin dashboard.",
   },
   {
     step: "02",
-    title: "Add Buses & Staff",
-    description: "Easily add your buses, drivers, and managers to the platform.",
+    title: "Add Buses & Students",
+    description: "Easily add your vehicle fleet, define routes, and assign students.",
   },
   {
     step: "03",
-    title: "Track with AI",
-    description: "Our AI generates maintenance schedules and you get alerts for overdue tasks.",
+    title: "Track & Notify",
+    description: "Drivers manage trips, parents track live locations, and everyone gets notified.",
   },
 ];
 
 const stats = [
   { number: "50+", label: "Schools Onboarded" },
   { number: "1,000+", label: "Buses Managed" },
-  { number: "99%", label: "Uptime" },
+  { number: "99.9%", label: "Uptime" },
   { number: "24/7", label: "Support" },
 ];
 
 const testimonials = [
   {
-    quote: "BusCare has revolutionized how we manage our fleet. The AI maintenance alerts are a lifesaver.",
+    quote: "BusCare has revolutionized how we manage our fleet. The live tracking gives parents peace of mind.",
     author: "Mr. Sharma",
     role: "Principal, Delhi Public School",
   },
   {
-    quote: "As a transport manager, I can finally sleep at night. Knowing all our buses are tracked and maintained is priceless.",
+    quote: "As a transport manager, I can finally sleep at night. Knowing all our buses are tracked is priceless.",
     author: "Priya K.",
     role: "Transport Manager",
   },
   {
-    quote: "The driver dashboard is simple and gives me all the info I need for my route and schedule.",
+    quote: "The driver dashboard is simple and gives me all the info I need for my route and student check-ins.",
     author: "Rahul S.",
     role: "Bus Driver",
   },
@@ -100,12 +100,12 @@ const faqs = [
     a: "We offer a freemium model. Core features are free for small fleets, with paid plans for larger schools with more features."
   },
   {
-    q: "How does the AI maintenance work?",
-    a: "Our AI uses bus mileage, average daily use, and standard maintenance intervals to predict and schedule tasks like oil changes and inspections."
+    q: "How does the live tracking work?",
+    a: "Drivers' mobile devices securely send GPS coordinates to our server, which parents can then view in real-time on a map in their portal."
   },
   {
-    q: "Is the data secure?",
-    a: "Yes, all data is securely stored using Firebase's best-in-class security features."
+    q: "Is the student data secure?",
+    a: "Yes, all data is stored securely using Firebase. Only authorized parents can see their own child's information, and drivers only see necessary details for their assigned route."
   }
 ];
 
@@ -131,28 +131,28 @@ export default function LandingPage() {
           <section className="text-center space-y-8 pt-16 md:pt-24">
             <ScrollReveal yOffset={20}>
               <h1 className="text-5xl md:text-7xl font-bold leading-tight tracking-tight font-headline">
-                <span className="bg-gradient-to-r from-primary via-fuchsia-500 to-accent bg-clip-text text-transparent">
-                  Smart School Bus
+                <span className="bg-gradient-to-r from-primary via-orange-500 to-accent bg-clip-text text-transparent">
+                  School Bus Tracking
                 </span>
                 <br />
-                Management System
+                & Management System
               </h1>
             </ScrollReveal>
              <ScrollReveal yOffset={20} delay={0.1}>
               <p className="text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto">
-                Transform your school's transportation with AI-powered maintenance, real-time tracking, and seamless communication. Ensure safety and efficiency for your entire fleet.
+                Transform your school's transportation with live GPS tracking, student check-ins, and automated parent notifications. Ensure safety and efficiency for your entire fleet.
               </p>
             </ScrollReveal>
              <ScrollReveal yOffset={20} delay={0.2}>
               {!user && (
                 <div className="flex justify-center items-center flex-wrap gap-4 pt-4">
-                  <Button asChild size="lg" className="bg-gradient-to-r from-primary to-fuchsia-600 hover:from-primary/90 hover:to-fuchsia-600/90 text-white font-semibold rounded-lg px-6 py-3 transition-transform hover:scale-105 shadow-lg shadow-primary/20">
+                  <Button asChild size="lg" className="bg-primary hover:bg-primary/90 text-primary-foreground font-semibold rounded-lg px-6 py-3 transition-transform hover:scale-105 shadow-lg shadow-primary/20">
                     <Link href="/signup">
                       Get Started For Free
                       <ArrowRight className="ml-2 h-5 w-5" />
                     </Link>
                   </Button>
-                  <Button asChild size="lg" variant="outline" className="bg-transparent border-muted-foreground/50 hover:bg-muted/50 hover:border-muted-foreground rounded-lg px-6 py-3 transition-transform hover:scale-105">
+                  <Button asChild size="lg" variant="outline" className="bg-transparent hover:bg-muted/50 rounded-lg px-6 py-3 transition-transform hover:scale-105">
                     <Link href="/signin">
                       Sign In
                     </Link>
@@ -168,7 +168,7 @@ export default function LandingPage() {
               <div className="space-y-4">
                 <h2 className="text-3xl md:text-4xl font-bold font-headline">Why Choose BusCare?</h2>
                 <p className="text-lg text-muted-foreground max-w-3xl mx-auto">
-                  Powerful AI technology meets intuitive design to deliver an exceptional fleet management experience.
+                  Powerful technology meets intuitive design to deliver an exceptional fleet management experience for schools, parents, and drivers.
                 </p>
               </div>
             </ScrollReveal>
@@ -276,7 +276,7 @@ export default function LandingPage() {
 
           {/* CTA Section */}
            <ScrollReveal>
-            <section className="bg-gradient-to-r from-primary to-fuchsia-600 text-primary-foreground rounded-xl p-10 md:p-16 text-center">
+            <section className="bg-primary text-primary-foreground rounded-xl p-10 md:p-16 text-center">
               <h2 className="text-3xl md:text-4xl font-bold mb-4 font-headline">Ready to Modernize Your Fleet?</h2>
               <p className="text-lg mb-8 opacity-90">Join BusCare and bring safety and efficiency to your school's transport.</p>
               <Button

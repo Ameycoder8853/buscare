@@ -21,17 +21,18 @@ export interface MaintenanceTask {
 }
 
 export interface Student {
-  id: string; // Unique ID for the student
+  id: string;
   name: string;
   class: string;
-  parentUserId: string; // Links to the parent's Firebase Auth UID
+  // parentUserId: string; // This can be implicitly linked via the parent document
   parentContact: string;
   emergencyContact: string;
   pickupStop: Stop;
   notes?: string;
-  // For authentication purposes when creating parent accounts
+
+  // Fields for creating parent user accounts
   parentEmail?: string;
-  password?: string;
+  password?: string; // This should not be stored long-term
 }
 
 export interface Manager {
@@ -80,22 +81,30 @@ export interface AttendanceLog {
 
 
 export interface Bus {
-  id: string; // vehicleId
+  id: string; // Corresponds to Firestore document ID
   schoolId: string; 
+  
+  // Vehicle Management Fields
   regNo: string;
+  vin?: string;
   model: string;
   brand: string;
-  insuranceExpiry: string; // YYYY-MM-DD
-  fitnessExpiry: string; // YYYY-MM-DD
-  driverAssigned: string; // Driver's user ID
+  chassisNumber?: string;
+  purchaseDate?: string; // ISO String
+  taxDueDate?: string; // ISO String
+  insurancePolicyNo?: string;
+  insuranceCompany?: string;
+  insuranceExpiry: string; // ISO String
+  fitnessExpiry: string; // ISO String
+  driverAssigned?: string; // Driver's user ID or name
   documents?: { [key: string]: string }; // Map of document name to storage URL
-  
-  // Merged from previous structure
+  photos?: string[]; // URLs to vehicle photos
+
+  // Core properties from previous model
   capacity: number;
-  yearOfManufacturing: number;
   mileage: number;
   
-  // New tracking fields
+  // Tracking & Status Fields
   assignedRouteId?: string;
   liveLocation?: {
       lat: number;
@@ -103,10 +112,12 @@ export interface Bus {
       timestamp: string;
   };
   activeTripId?: string;
-  
-  // Existing fields that are still relevant
-  driverEmail: string; // For login purposes
   status: 'active' | 'disabled' | 'in_trip' | 'emergency';
-  students: string[]; // Array of student IDs
+  
+  // Student & Driver access fields
+  driverEmail: string; // Used for driver login
+  students: string[]; // Array of student IDs assigned to this bus
+  
+  // Maintenance
   maintenanceSchedule: MaintenanceTask[];
 }

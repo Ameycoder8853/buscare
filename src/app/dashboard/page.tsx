@@ -78,7 +78,10 @@ export default function DashboardPage() {
   };
 
   const handleDeleteBus = async (busId: string) => {
-    await deleteDoc(doc(db, "buses", busId));
+    if (confirm('Are you sure you want to delete this bus? This action cannot be undone.')) {
+        await deleteDoc(doc(db, "buses", busId));
+        toast({ title: 'Bus Deleted', description: 'The bus has been removed from your fleet.' });
+    }
   };
   
   const handleAddNewBus = () => {
@@ -98,7 +101,8 @@ export default function DashboardPage() {
       });
       return;
     }
-    router.push('/dashboard/add-bus');
+    setEditingBus(null);
+    setIsFormOpen(true);
   };
 
   const handleBusSave = async (busData: Omit<Bus, 'id' | 'schoolId' | 'status'>, busId?: string) => {
@@ -108,7 +112,16 @@ export default function DashboardPage() {
     if (busId) { // Existing bus
       const busRef = doc(db, 'buses', busId);
       await updateDoc(busRef, busData);
-    } 
+    } else { // New bus
+      const newBusData = {
+        ...busData,
+        schoolId: schoolId,
+        status: 'active' as const,
+        maintenanceSchedule: [], // Start with an empty schedule
+        students: [], // Start with no students
+      };
+      await addDoc(collection(db, 'buses'), newBusData);
+    }
   };
 
   const handleTaskToggle = async (busId: string, taskId: string, completed: boolean) => {
@@ -214,7 +227,6 @@ export default function DashboardPage() {
         onOpenChange={setIsFormOpen}
         onBusSave={handleBusSave}
         busToEdit={editingBus}
-        isProPlan={!!isProPlan}
       />
     </div>
   );

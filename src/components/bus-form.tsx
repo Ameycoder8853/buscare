@@ -30,26 +30,27 @@ const studentSchema = z.object({
 });
 
 const formSchema = z.object({
-  busNumber: z.string().min(1, 'Bus number is required'),
-  driver: z.string().min(1, 'Driver name is required'),
-  driverPhoneNumber: z.string().regex(/^\d{10}$/, 'Must be a valid 10-digit Indian mobile number.'),
-  driverLicenseExpiry: z.date({ required_error: "Driver's license expiry date is required." }),
-  capacity: z.coerce.number().min(1, 'Capacity is required'),
+  regNo: z.string().min(1, 'Registration number is required'),
+  brand: z.string().min(1, 'Brand is required'),
   model: z.string().min(1, 'Model is required'),
-  engineType: z.enum(['diesel', 'gasoline', 'electric']),
-  averageDailyMileage: z.coerce.number().min(0, 'Average daily mileage is required'),
-  lastOilChange: z.date({ required_error: 'Last oil change date is required.' }),
-  tireCondition: z.enum(['new', 'good', 'worn']),
-  insuranceExpiry: z.date({ required_error: 'Insurance expiry date is required.' }),
-  inspectionCertificateExpiry: z.date({ required_error: 'Inspection certificate expiry is required.' }),
+  capacity: z.coerce.number().min(1, 'Capacity is required'),
   mileage: z.coerce.number().min(0, 'Mileage is required'),
-  students: z.array(studentSchema).optional(),
-  busStops: z.array(z.string()).optional(),
-}).refine(data => {
-    return (data.students?.length || 0) <= data.capacity;
-}, {
-    message: "Number of students cannot exceed bus capacity.",
-    path: ['students'],
+  
+  driverAssigned: z.string().min(1, 'Driver name is required'),
+  
+  insuranceExpiry: z.date({ required_error: 'Insurance expiry date is required.' }),
+  fitnessExpiry: z.date({ required_error: 'Fitness certificate expiry is required.' }),
+  
+  // Optional detailed fields
+  vin: z.string().optional(),
+  chassisNumber: z.string().optional(),
+  purchaseDate: z.date().optional(),
+  taxDueDate: z.date().optional(),
+  insurancePolicyNo: z.string().optional(),
+  insuranceCompany: z.string().optional(),
+
+  // For simplicity, students and maintenance are handled outside the main Zod schema
+  // but they are part of the overall Bus object.
 });
 
 type BusFormValues = z.infer<typeof formSchema>;
@@ -57,43 +58,26 @@ type BusFormValues = z.infer<typeof formSchema>;
 interface BusFormProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onBusSave: (busData: Omit<Bus, 'id' | 'schoolId' | 'status'>, busId?: string) => void;
+  onBusSave: (busData: Omit<Bus, 'id' | 'schoolId' | 'status' | 'maintenanceSchedule' | 'students'>, busId?: string) => void;
   busToEdit?: Bus | null;
-  isProPlan: boolean;
+  isProPlan?: boolean; // isProPlan might not be needed in this simplified form
 }
 
-export function BusForm({ open, onOpenChange, onBusSave, busToEdit, isProPlan }: BusFormProps) {
+export function BusForm({ open, onOpenChange, onBusSave, busToEdit }: BusFormProps) {
   const { toast } = useToast();
   const [isSaving, setIsSaving] = useState(false);
-  const [busStopInput, setBusStopInput] = useState('');
 
   const form = useForm<BusFormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      busNumber: '',
-      driver: '',
-      driverPhoneNumber: '',
-      capacity: 40,
+      regNo: '',
+      brand: '',
       model: '',
-      engineType: 'diesel',
-      averageDailyMileage: 10,
-      tireCondition: 'good',
-      students: [],
-      busStops: [],
+      capacity: 40,
+      mileage: 0,
+      driverAssigned: '',
     },
   });
-  
-  const { fields: studentFields, append: appendStudent, remove: removeStudent } = useFieldArray({
-    control: form.control,
-    name: "students"
-  });
-  
-  const { fields: busStopFields, append: appendBusStop, remove: removeBusStop } = useFieldArray({
-    control: form.control,
-    name: "busStops"
-  });
-
-  const capacity = form.watch('capacity');
 
   useEffect(() => {
     form.reset();
@@ -106,117 +90,42 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit, isProPlan }:
 
       form.reset({
         ...busToEdit,
-        lastOilChange: safeParseDate(busToEdit.lastOilChange),
         insuranceExpiry: safeParseDate(busToEdit.insuranceExpiry),
-        inspectionCertificateExpiry: safeParseDate(busToEdit.inspectionCertificateExpiry),
-        driverLicenseExpiry: safeParseDate(busToEdit.driverLicenseExpiry),
-        mileage: busToEdit.mileage,
-        driverPhoneNumber: busToEdit.driverPhoneNumber.replace('+91', ''),
-        students: busToEdit.students?.map(s => ({...s, parentPhoneNumber: s.parentPhoneNumber.replace('+91', '')})) || [],
-        busStops: busToEdit.busStops || [],
+        fitnessExpiry: safeParseDate(busToEdit.fitnessExpiry),
+        purchaseDate: safeParseDate(busToEdit.purchaseDate),
+        taxDueDate: safeParseDate(busToEdit.taxDueDate),
       });
     } else {
       form.reset({
-        busNumber: '',
-        driver: '',
-        driverPhoneNumber: '',
-        capacity: 40,
+        regNo: '',
+        brand: '',
         model: '',
-        engineType: 'diesel',
-        averageDailyMileage: 10,
-        tireCondition: 'good',
-        lastOilChange: undefined,
-        insuranceExpiry: undefined,
-        inspectionCertificateExpiry: undefined,
-        driverLicenseExpiry: undefined,
-        mileage: undefined,
-        students: [],
-        busStops: [],
+        capacity: 40,
+        mileage: 0,
+        driverAssigned: '',
       });
     }
   }, [busToEdit, form]);
-
-  const handleAddBusStop = () => {
-    if (busStopInput.trim() !== '') {
-      appendBusStop(busStopInput.trim());
-      setBusStopInput('');
-    }
-  };
-
-  const handleAddStudent = () => {
-    if (studentFields.length >= capacity) {
-        toast({
-            variant: "destructive",
-            title: "Capacity Reached",
-            description: `This bus can only hold ${capacity} students.`
-        });
-        return;
-    }
-    appendStudent({ name: '', parentEmail: '', parentPhoneNumber: '' });
-  };
 
 
   async function onSubmit(values: BusFormValues) {
     setIsSaving(true);
     try {
-        let scheduleResult: GenerateMaintenanceScheduleOutput;
-
-        if (!isProPlan && (!busToEdit || !busToEdit.maintenanceSchedule?.length)) {
-            const now = new Date();
-            scheduleResult = {
-                maintenanceSchedule: [
-                    { task: 'Oil Change', dueDate: format(addMonths(now, 6), 'yyyy-MM-dd'), priority: 'Medium' },
-                    { task: 'Tire Rotation', dueDate: format(addMonths(now, 6), 'yyyy-MM-dd'), priority: 'Medium' },
-                    { task: 'Insurance Renewal', dueDate: format(values.insuranceExpiry, 'yyyy-MM-dd'), priority: 'High' },
-                    { task: 'Inspection Renewal', dueDate: format(values.inspectionCertificateExpiry, 'yyyy-MM-dd'), priority: 'High' },
-                ]
-            };
-            toast({
-                title: 'Basic Schedule Generated',
-                description: (
-                <p>
-                    <Link href="/dashboard/billing" className="font-bold text-primary underline" onClick={() => onOpenChange(false)}>
-                    Upgrade to a Pro plan
-                    </Link>
-                    {' '}for AI-powered maintenance scheduling.
-                </p>
-                ),
-            });
-        } else if (isProPlan) {
-            const aiInput = {
-                ...values,
-                yearOfManufacturing: busToEdit?.yearOfManufacturing || new Date().getFullYear(),
-                lastOilChange: format(values.lastOilChange, 'yyyy-MM-dd'),
-                insuranceExpiry: format(values.insuranceExpiry, 'yyyy-MM-dd'),
-                inspectionCertificateExpiry: format(values.inspectionCertificateExpiry, 'yyyy-MM-dd'),
-            };
-            scheduleResult = await generateMaintenanceSchedule(aiInput as any);
-        } else {
-            scheduleResult = { maintenanceSchedule: busToEdit?.maintenanceSchedule || [] };
-        }
-      
-      const newMaintenanceSchedule: MaintenanceTask[] = scheduleResult.maintenanceSchedule.map((task, index) => ({
-        id: `task-${Date.now()}-${index}`,
-        ...task,
-        completed: false,
-      }));
+      const formatDate = (date: Date | undefined) => date ? format(date, 'yyyy-MM-dd') : undefined;
 
       const finalBusData = {
         ...values,
-        lastOilChange: format(values.lastOilChange, 'yyyy-MM-dd'),
-        insuranceExpiry: format(values.insuranceExpiry, 'yyyy-MM-dd'),
-        inspectionCertificateExpiry: format(values.inspectionCertificateExpiry, 'yyyy-MM-dd'),
-        driverLicenseExpiry: format(values.driverLicenseExpiry, 'yyyy-MM-dd'),
-        driverPhoneNumber: `+91${values.driverPhoneNumber}`,
-        maintenanceSchedule: busToEdit ? [...busToEdit.maintenanceSchedule.filter(t => t.completed), ...newMaintenanceSchedule] : newMaintenanceSchedule,
-        students: values.students?.map(s => ({...s, parentPhoneNumber: `+91${s.parentPhoneNumber}`})) || [],
+        insuranceExpiry: formatDate(values.insuranceExpiry)!,
+        fitnessExpiry: formatDate(values.fitnessExpiry)!,
+        purchaseDate: formatDate(values.purchaseDate),
+        taxDueDate: formatDate(values.taxDueDate),
       };
       
       onBusSave(finalBusData as any, busToEdit?.id);
 
       toast({
         title: `Bus ${busToEdit ? 'updated' : 'added'} successfully`,
-        description: `${finalBusData.busNumber} details have been saved.`,
+        description: `${finalBusData.regNo} details have been saved.`,
       });
       onOpenChange(false);
     } catch (error) {
@@ -245,67 +154,28 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit, isProPlan }:
             <ScrollArea className="h-[65vh] pr-6">
             <div className="space-y-6">
                 <div className="border p-4 rounded-md">
-                    <h3 className="text-lg font-medium mb-4">Bus & Driver Details</h3>
+                    <h3 className="text-lg font-medium mb-4">Vehicle Details</h3>
                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                        <FormField control={form.control} name="busNumber" render={({ field }) => (
-                            <FormItem><FormLabel>Bus Number</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                        <FormField control={form.control} name="regNo" render={({ field }) => (
+                            <FormItem><FormLabel>Registration No.</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                        )} />
+                         <FormField control={form.control} name="brand" render={({ field }) => (
+                            <FormItem><FormLabel>Brand</FormLabel><FormControl><Input {...field} placeholder="e.g., Tata" /></FormControl><FormMessage /></FormItem>
                         )} />
                         <FormField control={form.control} name="model" render={({ field }) => (
-                            <FormItem><FormLabel>Model</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
-                        )} />
-                        <FormField control={form.control} name="driver" render={({ field }) => (
-                            <FormItem><FormLabel>Driver Name</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
-                        )} />
-                        <FormField control={form.control} name="driverPhoneNumber" render={({ field }) => (
-                            <FormItem><FormLabel>Driver's Phone</FormLabel><FormControl><PhoneNumberInput {...field} /></FormControl><FormMessage /></FormItem>
+                            <FormItem><FormLabel>Model</FormLabel><FormControl><Input {...field} placeholder="e.g., Marcopolo" /></FormControl><FormMessage /></FormItem>
                         )} />
                         <FormField control={form.control} name="capacity" render={({ field }) => (
                             <FormItem><FormLabel>Max Seating Capacity</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>
                         )} />
-                        <FormField control={form.control} name="engineType" render={({ field }) => (
-                            <FormItem>
-                            <FormLabel>Engine Fuel Type</FormLabel>
-                            <Select onValueChange={field.onChange} defaultValue={field.value}>
-                                <FormControl><SelectTrigger><SelectValue placeholder="Select engine fuel type" /></SelectTrigger></FormControl>
-                                <SelectContent>
-                                <SelectItem value="diesel">Diesel</SelectItem>
-                                <SelectItem value="gasoline">Gasoline</SelectItem>
-                                <SelectItem value="electric">Electric</SelectItem>
-                                </SelectContent>
-                            </Select>
-                            <FormMessage />
-                            </FormItem>
-                        )} />
-                        <FormField control={form.control} name="tireCondition" render={({ field }) => (
-                            <FormItem>
-                            <FormLabel>Tire Condition</FormLabel>
-                            <Select onValueChange={field.onChange} defaultValue={field.value}>
-                                <FormControl><SelectTrigger><SelectValue placeholder="Select tire condition" /></SelectTrigger></FormControl>
-                                <SelectContent>
-                                <SelectItem value="new">New</SelectItem>
-                                <SelectItem value="good">Good</SelectItem>
-                                <SelectItem value="worn">Worn</SelectItem>
-                                </SelectContent>
-                            </Select>
-                            <FormMessage />
-                            </FormItem>
-                        )} />
                         <FormField control={form.control} name="mileage" render={({ field }) => (
                             <FormItem><FormLabel>Mileage (km)</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>
                         )} />
-                        <FormField control={form.control} name="averageDailyMileage" render={({ field }) => (
-                            <FormItem><FormLabel>Avg. Daily Mileage (km)</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>
+                        <FormField control={form.control} name="driverAssigned" render={({ field }) => (
+                            <FormItem><FormLabel>Driver Name</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
                         )} />
-                            <FormField control={form.control} name="lastOilChange" render={({ field }) => (
-                            <FormItem className="flex flex-col"><FormLabel>Last Oil Change</FormLabel>
-                                <Popover><PopoverTrigger asChild>
-                                <FormControl><Button variant={"outline"} className={cn("pl-3 text-left font-normal", !field.value && "text-muted-foreground")}>
-                                    {field.value ? format(field.value, "PPP") : <span>Pick a date</span>}<CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                                </Button></FormControl>
-                                </PopoverTrigger><PopoverContent className="w-auto p-0" align="start"><Calendar mode="single" selected={field.value} onSelect={field.onChange} initialFocus /></PopoverContent></Popover>
-                            <FormMessage /></FormItem>
-                            )} />
-                            <FormField control={form.control} name="insuranceExpiry" render={({ field }) => (
+                        
+                        <FormField control={form.control} name="insuranceExpiry" render={({ field }) => (
                             <FormItem className="flex flex-col"><FormLabel>Insurance Expiry</FormLabel>
                                 <Popover><PopoverTrigger asChild>
                                 <FormControl><Button variant={"outline"} className={cn("pl-3 text-left font-normal", !field.value && "text-muted-foreground")}>
@@ -313,108 +183,55 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit, isProPlan }:
                                 </Button></FormControl>
                                 </PopoverTrigger><PopoverContent className="w-auto p-0" align="start"><Calendar mode="single" selected={field.value} onSelect={field.onChange} initialFocus /></PopoverContent></Popover>
                             <FormMessage /></FormItem>
-                            )} />
-                            <FormField control={form.control} name="inspectionCertificateExpiry" render={({ field }) => (
-                            <FormItem className="flex flex-col"><FormLabel>Inspection Expiry</FormLabel>
+                        )} />
+                        <FormField control={form.control} name="fitnessExpiry" render={({ field }) => (
+                            <FormItem className="flex flex-col"><FormLabel>Fitness Expiry</FormLabel>
                                 <Popover><PopoverTrigger asChild>
                                 <FormControl><Button variant={"outline"} className={cn("pl-3 text-left font-normal", !field.value && "text-muted-foreground")}>
                                     {field.value ? format(field.value, "PPP") : <span>Pick a date</span>}<CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
                                 </Button></FormControl>
                                 </PopoverTrigger><PopoverContent className="w-auto p-0" align="start"><Calendar mode="single" selected={field.value} onSelect={field.onChange} initialFocus /></PopoverContent></Popover>
                             <FormMessage /></FormItem>
-                            )} />
-                            <FormField control={form.control} name="driverLicenseExpiry" render={({ field }) => (
-                            <FormItem className="flex flex-col"><FormLabel>Driver License Expiry</FormLabel>
+                        )} />
+                    </div>
+                </div>
+
+                 <div className="border p-4 rounded-md">
+                    <h3 className="text-lg font-medium mb-4">Additional Details (Optional)</h3>
+                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        <FormField control={form.control} name="vin" render={({ field }) => (
+                            <FormItem><FormLabel>VIN</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                        )} />
+                         <FormField control={form.control} name="chassisNumber" render={({ field }) => (
+                            <FormItem><FormLabel>Chassis Number</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                        )} />
+                        <FormField control={form.control} name="insurancePolicyNo" render={({ field }) => (
+                            <FormItem><FormLabel>Insurance Policy No.</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                        )} />
+                        <FormField control={form.control} name="insuranceCompany" render={({ field }) => (
+                            <FormItem><FormLabel>Insurance Company</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                        )} />
+                        <FormField control={form.control} name="purchaseDate" render={({ field }) => (
+                            <FormItem className="flex flex-col"><FormLabel>Purchase Date</FormLabel>
                                 <Popover><PopoverTrigger asChild>
                                 <FormControl><Button variant={"outline"} className={cn("pl-3 text-left font-normal", !field.value && "text-muted-foreground")}>
                                     {field.value ? format(field.value, "PPP") : <span>Pick a date</span>}<CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
                                 </Button></FormControl>
                                 </PopoverTrigger><PopoverContent className="w-auto p-0" align="start"><Calendar mode="single" selected={field.value} onSelect={field.onChange} initialFocus /></PopoverContent></Popover>
                             <FormMessage /></FormItem>
-                            )} />
+                        )} />
+                        <FormField control={form.control} name="taxDueDate" render={({ field }) => (
+                            <FormItem className="flex flex-col"><FormLabel>Tax Due Date</FormLabel>
+                                <Popover><PopoverTrigger asChild>
+                                <FormControl><Button variant={"outline"} className={cn("pl-3 text-left font-normal", !field.value && "text-muted-foreground")}>
+                                    {field.value ? format(field.value, "PPP") : <span>Pick a date</span>}<CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                                </Button></FormControl>
+                                </PopoverTrigger><PopoverContent className="w-auto p-0" align="start"><Calendar mode="single" selected={field.value} onSelect={field.onChange} initialFocus /></PopoverContent></Popover>
+                            <FormMessage /></FormItem>
+                        )} />
                     </div>
                 </div>
 
-                <div className="border p-4 rounded-md space-y-4">
-                     <div>
-                        <FormLabel>Bus Stops</FormLabel>
-                        <div className="flex gap-2 mt-2">
-                        <Input value={busStopInput} onChange={(e) => setBusStopInput(e.target.value)} placeholder="Enter bus stop location"/>
-                        <Button type="button" onClick={handleAddBusStop}>Add</Button>
-                        </div>
-                        <div className="flex flex-wrap gap-2 pt-2">
-                        {busStopFields.map((field, index) => (
-                            <Badge key={field.id} variant="secondary" className="flex items-center gap-1">
-                            {field.value}
-                            <button type="button" onClick={() => removeBusStop(index)} className="rounded-full hover:bg-muted-foreground/20 p-0.5">
-                                <XIcon className="h-3 w-3" />
-                            </button>
-                            </Badge>
-                        ))}
-                        </div>
-                    </div>
-                </div>
-
-                <div className="border p-4 rounded-md space-y-4">
-                    <div>
-                        <div className="flex justify-between items-center mb-2">
-                             <FormLabel>Assigned Students ({studentFields.length}/{capacity})</FormLabel>
-                             <Button type="button" size="sm" variant="outline" onClick={handleAddStudent}>
-                                 <PlusCircle className="mr-2 h-4 w-4" /> Add Student
-                             </Button>
-                        </div>
-                        
-                         <div className="space-y-2">
-                            {studentFields.map((field, index) => (
-                                <div key={field.id} className="grid grid-cols-1 sm:grid-cols-3 gap-2 items-center">
-                                    <FormField
-                                        control={form.control}
-                                        name={`students.${index}.name`}
-                                        render={({ field }) => (
-                                            <FormItem>
-                                                <FormControl>
-                                                    <Input {...field} placeholder="Student Name" />
-                                                </FormControl>
-                                                <FormMessage />
-                                            </FormItem>
-                                        )}
-                                        />
-                                    <FormField
-                                        control={form.control}
-                                        name={`students.${index}.parentEmail`}
-                                        render={({ field }) => (
-                                            <FormItem>
-                                                <FormControl>
-                                                    <Input {...field} placeholder="Parent's Email" />
-                                                </FormControl>
-                                                <FormMessage />
-                                            </FormItem>
-                                        )}
-                                        />
-                                    <div className="flex gap-2 items-center">
-                                         <FormField
-                                            control={form.control}
-                                            name={`students.${index}.parentPhoneNumber`}
-                                            render={({ field }) => (
-                                                <FormItem className="flex-1">
-                                                    <FormControl>
-                                                        <PhoneNumberInput {...field} placeholder="Parent's Phone" />
-                                                    </FormControl>
-                                                    <FormMessage />
-                                                </FormItem>
-                                            )}
-                                            />
-                                        <Button type="button" variant="ghost" size="icon" onClick={() => removeStudent(index)}>
-                                            <Trash className="h-4 w-4 text-destructive" />
-                                        </Button>
-                                    </div>
-                                </div>
-                            ))}
-                            {studentFields.length === 0 && <p className="text-sm text-muted-foreground text-center py-4">No students assigned.</p>}
-                             <FormMessage>{form.formState.errors.students?.message}</FormMessage>
-                        </div>
-                    </div>
-                </div>
             </div>
             </ScrollArea>
             <DialogFooter className="pt-4">
