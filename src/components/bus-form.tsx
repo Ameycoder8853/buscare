@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -18,13 +19,14 @@ import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { ScrollArea } from './ui/scroll-area';
 import { Separator } from './ui/separator';
+import { PhoneNumberInput } from './ui/phone-number-input';
 
 const studentSchema = z.object({
   id: z.string(),
   name: z.string().min(1, 'Student name is required'),
   class: z.string().min(1, 'Class is required'),
-  parentContact: z.string().regex(/^\d{10}$/, 'Must be a valid 10-digit phone number'),
-  emergencyContact: z.string().regex(/^\d{10}$/, 'Must be a valid 10-digit phone number'),
+  parentContact: z.string().regex(/^\d{10}$/, 'Must be a valid 10-digit number'),
+  emergencyContact: z.string().regex(/^\d{10}$/, 'Must be a valid 10-digit number'),
   parentEmail: z.string().email('Invalid email address'),
   pickupStop: z.string().min(1, 'Pickup stop is required'),
   dropStop: z.string().min(1, 'Drop stop is required'),
@@ -40,6 +42,7 @@ const formSchema = z.object({
   mileage: z.coerce.number().min(0, 'Mileage is required'),
   driverAssigned: z.string().optional(),
   driverEmail: z.string().email('Invalid email address').optional().or(z.literal('')),
+  driverPhoneNumber: z.string().regex(/^\d{10}$/, 'Must be a valid 10-digit number').optional().or(z.literal('')),
   assignedRouteId: z.string().optional(),
   insuranceExpiry: z.date({ required_error: 'Insurance expiry date is required.' }),
   fitnessExpiry: z.date({ required_error: 'Fitness certificate expiry is required.' }),
@@ -75,6 +78,7 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit }: BusFormPro
       mileage: 0,
       driverAssigned: '',
       driverEmail: '',
+      driverPhoneNumber: '',
       assignedRouteId: '',
       vin: '',
       chassisNumber: '',
@@ -99,6 +103,7 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit }: BusFormPro
 
       form.reset({
         ...busToEdit,
+        driverPhoneNumber: busToEdit.driverPhoneNumber?.replace('+91', '') || '',
         insuranceExpiry: safeParseDate(busToEdit.insuranceExpiry),
         fitnessExpiry: safeParseDate(busToEdit.fitnessExpiry),
         purchaseDate: safeParseDate(busToEdit.purchaseDate),
@@ -114,6 +119,7 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit }: BusFormPro
         mileage: 0,
         driverAssigned: '',
         driverEmail: '',
+        driverPhoneNumber: '',
         assignedRouteId: '',
         vin: '',
         chassisNumber: '',
@@ -141,6 +147,7 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit }: BusFormPro
         purchaseDate: formatDate(values.purchaseDate),
         taxDueDate: formatDate(values.taxDueDate),
         driverEmail: values.driverEmail || '',
+        driverPhoneNumber: values.driverPhoneNumber ? `+91${values.driverPhoneNumber}`: '',
       };
       
       onBusSave(finalBusData as any, busToEdit?.id);
@@ -198,6 +205,9 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit }: BusFormPro
                         )} />
                         <FormField control={form.control} name="driverEmail" render={({ field }) => (
                             <FormItem><FormLabel>Driver's Email</FormLabel><FormControl><Input type="email" {...field} placeholder="driver@example.com" /></FormControl><FormMessage /></FormItem>
+                        )} />
+                         <FormField control={form.control} name="driverPhoneNumber" render={({ field }) => (
+                            <FormItem><FormLabel>Driver's Phone</FormLabel><FormControl><PhoneNumberInput {...field} /></FormControl><FormMessage /></FormItem>
                         )} />
                         <FormField control={form.control} name="assignedRouteId" render={({ field }) => (
                             <FormItem><FormLabel>Assigned Route ID</FormLabel><FormControl><Input {...field} placeholder="e.g., Route-A1" /></FormControl><FormMessage /></FormItem>
@@ -289,10 +299,10 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit }: BusFormPro
                                         <FormItem><FormLabel>Parent's Email</FormLabel><FormControl><Input type="email" {...field} /></FormControl><FormMessage /></FormItem>
                                     )} />
                                      <FormField control={form.control} name={`students.${index}.parentContact`} render={({ field }) => (
-                                        <FormItem><FormLabel>Parent's Contact</FormLabel><FormControl><Input type="tel" {...field} /></FormControl><FormMessage /></FormItem>
+                                        <FormItem><FormLabel>Parent's Contact</FormLabel><FormControl><PhoneNumberInput {...field} /></FormControl><FormMessage /></FormItem>
                                     )} />
                                      <FormField control={form.control} name={`students.${index}.emergencyContact`} render={({ field }) => (
-                                        <FormItem><FormLabel>Emergency Contact</FormLabel><FormControl><Input type="tel" {...field} /></FormControl><FormMessage /></FormItem>
+                                        <FormItem><FormLabel>Emergency Contact</FormLabel><FormControl><PhoneNumberInput {...field} /></FormControl><FormMessage /></FormItem>
                                     )} />
                                      <FormField control={form.control} name={`students.${index}.pickupStop`} render={({ field }) => (
                                         <FormItem><FormLabel>Pickup Stop</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>

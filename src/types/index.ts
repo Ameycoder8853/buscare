@@ -113,6 +113,7 @@ export interface Bus {
   
   // Student & Driver access fields
   driverEmail: string; // Used for driver login
+  driverPhoneNumber?: string;
   students: Student[]; // Array of student objects
   
   // Maintenance

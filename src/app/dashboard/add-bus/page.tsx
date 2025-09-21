@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -23,6 +24,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { cn } from '@/lib/utils';
 import { CalendarIcon } from 'lucide-react';
 import { Calendar } from '@/components/ui/calendar';
+import { PhoneNumberInput } from '@/components/ui/phone-number-input';
 
 
 const formSchema = z.object({
@@ -33,6 +35,7 @@ const formSchema = z.object({
   mileage: z.coerce.number().min(0, 'Mileage is required'),
   driverAssigned: z.string().optional(),
   driverEmail: z.string().email('Invalid email address').optional().or(z.literal('')),
+  driverPhoneNumber: z.string().regex(/^\d{10}$/, 'Must be a valid 10-digit number').optional().or(z.literal('')),
   assignedRouteId: z.string().optional(),
   insuranceExpiry: z.date({ required_error: 'Insurance expiry date is required.' }),
   fitnessExpiry: z.date({ required_error: 'Fitness certificate expiry is required.' }),
@@ -79,6 +82,7 @@ export default function AddBusPage() {
       mileage: 0,
       driverAssigned: '',
       driverEmail: '',
+      driverPhoneNumber: '',
       assignedRouteId: '',
       vin: '',
       chassisNumber: '',
@@ -142,6 +146,7 @@ export default function AddBusPage() {
         maintenanceSchedule: newMaintenanceSchedule,
         students: [], // Students will be managed separately
         driverEmail: values.driverEmail || '',
+        driverPhoneNumber: values.driverPhoneNumber ? `+91${values.driverPhoneNumber}`: '',
       };
 
       await addDoc(collection(db, 'buses'), finalBusData as any);
@@ -209,6 +214,9 @@ export default function AddBusPage() {
                                 )} />
                                 <FormField control={form.control} name="driverEmail" render={({ field }) => (
                                     <FormItem><FormLabel>Driver's Email</FormLabel><FormControl><Input type="email" {...field} placeholder="driver@example.com" /></FormControl><FormMessage /></FormItem>
+                                )} />
+                                 <FormField control={form.control} name="driverPhoneNumber" render={({ field }) => (
+                                    <FormItem><FormLabel>Driver's Phone</FormLabel><FormControl><PhoneNumberInput {...field} /></FormControl><FormMessage /></FormItem>
                                 )} />
                                 <FormField control={form.control} name="assignedRouteId" render={({ field }) => (
                                     <FormItem><FormLabel>Assigned Route ID</FormLabel><FormControl><Input {...field} placeholder="e.g. Route-A1" /></FormControl><FormMessage /></FormItem>
