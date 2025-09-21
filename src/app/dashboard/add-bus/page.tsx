@@ -80,6 +80,10 @@ export default function AddBusPage() {
       driverAssigned: '',
       driverEmail: '',
       assignedRouteId: '',
+      vin: '',
+      chassisNumber: '',
+      insurancePolicyNo: '',
+      insuranceCompany: '',
     },
   });
 
@@ -293,7 +297,5 @@ export default function AddBusPage() {
     </div>
   );
 }
-
-    
 
     

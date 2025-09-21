@@ -268,7 +268,7 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit }: BusFormPro
                  <div className="border p-4 rounded-md">
                     <div className="flex justify-between items-center mb-4">
                         <h3 className="text-lg font-medium">Students</h3>
-                        <Button type="button" variant="outline" size="sm" onClick={() => append({ id: `new-${Date.now()}`, name: '', class: '', parentContact: '', emergencyContact: '', parentEmail: '', pickupStop: '', dropStop: ''})}>
+                        <Button type="button" variant="outline" size="sm" onClick={() => append({ id: `new-${Date.now()}`, name: '', class: '', parentContact: '', emergencyContact: '', parentEmail: '', pickupStop: '', dropStop: '', notes: ''})}>
                             <PlusCircle className="mr-2 h-4 w-4" /> Add Student
                         </Button>
                     </div>
@@ -306,6 +306,9 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit }: BusFormPro
                                 </div>
                             </div>
                         ))}
+                        {fields.length === 0 && (
+                            <p className="text-sm text-muted-foreground text-center py-4">No students have been added to this bus yet.</p>
+                        )}
                     </div>
                 </div>
 
@@ -324,7 +327,5 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit }: BusFormPro
     </Dialog>
   );
 }
-
-    
 
     

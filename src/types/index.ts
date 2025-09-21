@@ -40,7 +40,7 @@ export interface Manager {
 }
 
 export interface SchoolProfile {
-    id: string;
+    id:string;
     name: string;
     email: string;
     phone: string;
