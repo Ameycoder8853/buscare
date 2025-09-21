@@ -4,7 +4,7 @@
 import { useState, useMemo, useEffect } from 'react';
 import { isPast } from 'date-fns';
 import { PlusCircle, Loader2 } from 'lucide-react';
-import type { Bus, SchoolProfile } from '@/types';
+import type { Bus, SchoolProfile, Student } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { UserNav } from '@/components/user-nav';
@@ -101,7 +101,8 @@ export default function DashboardPage() {
       });
       return;
     }
-    router.push('/dashboard/add-bus');
+    setEditingBus(null);
+    setIsFormOpen(true);
   };
 
   const handleBusSave = async (busData: Omit<Bus, 'id' | 'schoolId' | 'status'>, busId?: string) => {
@@ -117,7 +118,6 @@ export default function DashboardPage() {
         schoolId: schoolId,
         status: 'active' as const,
         maintenanceSchedule: [], // Start with an empty schedule
-        students: [], // Start with no students
       };
       await addDoc(collection(db, 'buses'), newBusData);
     }

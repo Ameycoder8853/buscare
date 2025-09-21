@@ -1,7 +1,7 @@
 
 'use client';
 
-import type { Bus } from '@/types';
+import type { Bus, Student } from '@/types';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -11,6 +11,7 @@ import { BusFront, Calendar, MoreVertical, User, Users, Phone, MapPin, ShieldChe
 import { Badge } from './ui/badge';
 import { format } from 'date-fns';
 import { Alert, AlertDescription } from './ui/alert';
+import Image from 'next/image';
 
 type ViewMode = 'school' | 'parent' | 'driver';
 
@@ -102,6 +103,27 @@ export function BusCard({ bus, onEdit, onDelete, onTaskToggle, viewMode = 'schoo
 
 
         <Accordion type="multiple" className="w-full" defaultValue={['maintenance']} disabled={isBusDisabled}>
+          {isParentView && (
+            <AccordionItem value="location">
+              <AccordionTrigger className="rounded-md bg-muted/50 px-4 py-2 text-sm font-semibold hover:no-underline">
+                <div className="flex items-center gap-2">
+                  <MapPin className="h-4 w-4" />
+                  <span>Live Location</span>
+                </div>
+              </AccordionTrigger>
+              <AccordionContent className="pt-2 px-4 space-y-2">
+                <div className="relative aspect-video w-full rounded-md overflow-hidden">
+                  <Image src="https://picsum.photos/seed/map/600/400" alt="Map placeholder" fill className="object-cover" data-ai-hint="map" />
+                   <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />
+                   <div className="absolute bottom-2 left-2">
+                       <Button size="sm">View Live Map</Button>
+                   </div>
+                </div>
+                <p className="text-xs text-muted-foreground text-center">Live tracking is active during trip hours.</p>
+              </AccordionContent>
+            </AccordionItem>
+          )}
+
           <AccordionItem value="maintenance">
             <AccordionTrigger className="rounded-md bg-muted/50 px-4 py-2 text-sm font-semibold hover:no-underline">
               <div className="flex items-center gap-2">
@@ -117,6 +139,7 @@ export function BusCard({ bus, onEdit, onDelete, onTaskToggle, viewMode = 'schoo
               />
             </AccordionContent>
           </AccordionItem>
+
           {!isParentView && (
             <AccordionItem value="students">
                 <AccordionTrigger className="rounded-md bg-muted/50 px-4 py-2 text-sm font-semibold hover:no-underline">
@@ -125,23 +148,32 @@ export function BusCard({ bus, onEdit, onDelete, onTaskToggle, viewMode = 'schoo
                     <span>{bus.students?.length || 0} Students on this route</span>
                 </div>
                 </AccordionTrigger>
-                <AccordionContent className="pt-2 px-4 space-y-2">
+                <AccordionContent className="pt-2 px-1 space-y-2">
                 {bus.students?.length > 0 ? (
-                    bus.students.map((studentId: string, index: number) => (
-                    <div key={index} className="text-sm flex justify-between items-center">
-                        <span>Student ID: {studentId}</span>
-                    </div>
+                    bus.students.map((student: Student, index: number) => (
+                      <div key={index} className="text-sm p-2 rounded-md bg-background flex justify-between items-start">
+                        <div>
+                          <p className="font-medium">{student.name}</p>
+                          <p className="text-xs text-muted-foreground">Class: {student.class}</p>
+                           <p className="text-xs text-muted-foreground">Pickup: {student.pickupStop}</p>
+                           <p className="text-xs text-muted-foreground">Drop: {student.dropStop}</p>
+                        </div>
+                         <div className="flex items-center gap-1">
+                            <Button variant="ghost" size="icon" className="h-7 w-7"><Phone className="h-4 w-4" /></Button>
+                         </div>
+                      </div>
                     ))
                 ) : (
-                    <p className="text-sm text-muted-foreground">No students assigned.</p>
+                    <p className="text-sm text-muted-foreground p-4 text-center">No students assigned.</p>
                 )}
                 </AccordionContent>
             </AccordionItem>
           )}
+
           <AccordionItem value="documents" className="border-b-0">
             <AccordionTrigger className="rounded-md bg-muted/50 px-4 py-2 text-sm font-semibold hover:no-underline">
               <div className="flex items-center gap-2">
-                <MapPin className="h-4 w-4" />
+                <FileText className="h-4 w-4" />
                 <span>Documents</span>
               </div>
             </AccordionTrigger>
@@ -160,3 +192,5 @@ export function BusCard({ bus, onEdit, onDelete, onTaskToggle, viewMode = 'schoo
     </Card>
   );
 }
+
+    

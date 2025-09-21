@@ -2,12 +2,12 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm } from 'react-hook-form';
+import { useForm, useFieldArray } from 'react-hook-form';
 import { z } from 'zod';
 import { format, parseISO, isValid } from 'date-fns';
-import { CalendarIcon, Loader2 } from 'lucide-react';
+import { CalendarIcon, Loader2, PlusCircle, Trash } from 'lucide-react';
 import { useState, useEffect } from 'react';
-import type { Bus } from '@/types';
+import type { Bus, Student } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -17,6 +17,20 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { ScrollArea } from './ui/scroll-area';
+import { Separator } from './ui/separator';
+
+const studentSchema = z.object({
+  id: z.string(),
+  name: z.string().min(1, 'Student name is required'),
+  class: z.string().min(1, 'Class is required'),
+  parentContact: z.string().min(10, 'Must be a valid phone number'),
+  emergencyContact: z.string().min(10, 'Must be a valid phone number'),
+  parentEmail: z.string().email('Invalid email address'),
+  pickupStop: z.string().min(1, 'Pickup stop is required'),
+  dropStop: z.string().min(1, 'Drop stop is required'),
+  notes: z.string().optional(),
+});
+
 
 const formSchema = z.object({
   regNo: z.string().min(1, 'Registration number is required'),
@@ -33,6 +47,7 @@ const formSchema = z.object({
   chassisNumber: z.string().optional(),
   insurancePolicyNo: z.string().optional(),
   insuranceCompany: z.string().optional(),
+  students: z.array(studentSchema).optional(),
 });
 
 type BusFormValues = z.infer<typeof formSchema>;
@@ -40,7 +55,7 @@ type BusFormValues = z.infer<typeof formSchema>;
 interface BusFormProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onBusSave: (busData: Omit<Bus, 'id' | 'schoolId' | 'status' | 'maintenanceSchedule' | 'students'>, busId?: string) => void;
+  onBusSave: (busData: Omit<Bus, 'id' | 'schoolId' | 'status' | 'maintenanceSchedule'>, busId?: string) => void;
   busToEdit?: Bus | null;
 }
 
@@ -61,7 +76,13 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit }: BusFormPro
       chassisNumber: '',
       insurancePolicyNo: '',
       insuranceCompany: '',
+      students: [],
     },
+  });
+  
+  const { fields, append, remove } = useFieldArray({
+    control: form.control,
+    name: "students",
   });
 
   useEffect(() => {
@@ -78,6 +99,7 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit }: BusFormPro
         fitnessExpiry: safeParseDate(busToEdit.fitnessExpiry),
         purchaseDate: safeParseDate(busToEdit.purchaseDate),
         taxDueDate: safeParseDate(busToEdit.taxDueDate),
+        students: busToEdit.students || [],
       });
     } else if (open && !busToEdit) {
       form.reset({
@@ -95,6 +117,7 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit }: BusFormPro
         fitnessExpiry: undefined,
         purchaseDate: undefined,
         taxDueDate: undefined,
+        students: [],
       });
     }
   }, [busToEdit, open, form]);
@@ -208,7 +231,6 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit }: BusFormPro
                     </div>
                 </div>
 
-
                  <div className="border p-4 rounded-md">
                     <h3 className="text-lg font-medium mb-4">Additional Details (Optional)</h3>
                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -227,6 +249,50 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit }: BusFormPro
                                 </PopoverTrigger><PopoverContent className="w-auto p-0" align="start"><Calendar mode="single" selected={field.value} onSelect={field.onChange} initialFocus /></PopoverContent></Popover>
                             <FormMessage /></FormItem>
                         )} />
+                    </div>
+                </div>
+                
+                 <div className="border p-4 rounded-md">
+                    <div className="flex justify-between items-center mb-4">
+                        <h3 className="text-lg font-medium">Students</h3>
+                        <Button type="button" variant="outline" size="sm" onClick={() => append({ id: `new-${Date.now()}`, name: '', class: '', parentContact: '', emergencyContact: '', parentEmail: '', pickupStop: '', dropStop: ''})}>
+                            <PlusCircle className="mr-2 h-4 w-4" /> Add Student
+                        </Button>
+                    </div>
+                    <div className="space-y-4">
+                        {fields.map((field, index) => (
+                            <div key={field.id} className="p-3 border rounded-md relative space-y-2">
+                                <Button type="button" variant="ghost" size="icon" className="absolute top-1 right-1 h-6 w-6" onClick={() => remove(index)}>
+                                    <Trash className="h-4 w-4 text-destructive" />
+                                </Button>
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                     <FormField control={form.control} name={`students.${index}.name`} render={({ field }) => (
+                                        <FormItem><FormLabel>Student Name</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                                    )} />
+                                     <FormField control={form.control} name={`students.${index}.class`} render={({ field }) => (
+                                        <FormItem><FormLabel>Class</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                                    )} />
+                                    <FormField control={form.control} name={`students.${index}.parentEmail`} render={({ field }) => (
+                                        <FormItem><FormLabel>Parent's Email</FormLabel><FormControl><Input type="email" {...field} /></FormControl><FormMessage /></FormItem>
+                                    )} />
+                                     <FormField control={form.control} name={`students.${index}.parentContact`} render={({ field }) => (
+                                        <FormItem><FormLabel>Parent's Contact</FormLabel><FormControl><Input type="tel" {...field} /></FormControl><FormMessage /></FormItem>
+                                    )} />
+                                     <FormField control={form.control} name={`students.${index}.emergencyContact`} render={({ field }) => (
+                                        <FormItem><FormLabel>Emergency Contact</FormLabel><FormControl><Input type="tel" {...field} /></FormControl><FormMessage /></FormItem>
+                                    )} />
+                                     <FormField control={form.control} name={`students.${index}.pickupStop`} render={({ field }) => (
+                                        <FormItem><FormLabel>Pickup Stop</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                                    )} />
+                                     <FormField control={form.control} name={`students.${index}.dropStop`} render={({ field }) => (
+                                        <FormItem><FormLabel>Drop-off Stop</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                                    )} />
+                                     <FormField control={form.control} name={`students.${index}.notes`} render={({ field }) => (
+                                        <FormItem className="md:col-span-2"><FormLabel>Notes (Allergies, etc.)</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                                    )} />
+                                </div>
+                            </div>
+                        ))}
                     </div>
                 </div>
 

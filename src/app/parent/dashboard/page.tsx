@@ -19,11 +19,6 @@ export default function ParentDashboardPage() {
   useEffect(() => {
     const parentEmail = localStorage.getItem('parentEmail');
     if (parentEmail) {
-      const q = query(
-        collection(db, 'buses'),
-        where('students', 'array-contains-any', [{parentEmail: parentEmail, name: ''}]) // This is a workaround
-      );
-
       // A more robust query would be better, but for this demo, we filter client-side
       const unsubscribe = onSnapshot(collection(db, 'buses'), (querySnapshot) => {
         const busesData: Bus[] = [];
@@ -97,3 +92,5 @@ export default function ParentDashboardPage() {
     </div>
   );
 }
+
+    

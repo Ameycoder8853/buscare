@@ -1,4 +1,5 @@
 
+
 export interface Stop {
   name: string;
   lat: number;
@@ -25,12 +26,10 @@ export interface Student {
   class: string;
   parentContact: string;
   emergencyContact: string;
-  pickupStop: Stop;
+  pickupStop: string;
+  dropStop: string;
   notes?: string;
-
-  // Fields for creating parent user accounts
   parentEmail?: string;
-  password?: string; // This should not be stored long-term
 }
 
 export interface Manager {
@@ -114,7 +113,7 @@ export interface Bus {
   
   // Student & Driver access fields
   driverEmail: string; // Used for driver login
-  students: string[]; // Array of student IDs assigned to this bus
+  students: Student[]; // Array of student objects
   
   // Maintenance
   maintenanceSchedule: MaintenanceTask[];
