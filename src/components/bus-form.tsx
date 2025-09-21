@@ -6,7 +6,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm, useFieldArray } from 'react-hook-form';
 import { z } from 'zod';
 import { format, parseISO, isValid } from 'date-fns';
-import { CalendarIcon, Loader2, PlusCircle, Trash } from 'lucide-react';
+import { CalendarIcon, Loader2, PlusCircle, Trash, Eye, EyeOff } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import type { Bus, Student } from '@/types';
 import { Button } from '@/components/ui/button';
@@ -31,6 +31,16 @@ const studentSchema = z.object({
   pickupStop: z.string().min(1, 'Pickup stop is required'),
   dropStop: z.string().min(1, 'Drop stop is required'),
   notes: z.string().optional(),
+  password: z.string().min(6, 'Password must be at least 6 characters.').optional().or(z.literal('')),
+  confirmPassword: z.string().min(6, 'Password must be at least 6 characters.').optional().or(z.literal('')),
+}).refine(data => {
+    if (data.password && data.confirmPassword) {
+        return data.password === data.confirmPassword;
+    }
+    return true;
+}, {
+  message: "Passwords don't match",
+  path: ["confirmPassword"],
 });
 
 
@@ -43,6 +53,8 @@ const formSchema = z.object({
   driverAssigned: z.string().optional(),
   driverEmail: z.string().email('Invalid email address').optional().or(z.literal('')),
   driverPhoneNumber: z.string().regex(/^\d{10}$/, 'Must be a valid 10-digit number').optional().or(z.literal('')),
+  password: z.string().min(6, 'Password must be at least 6 characters.').optional().or(z.literal('')),
+  confirmPassword: z.string().min(6, 'Password must be at least 6 characters.').optional().or(z.literal('')),
   assignedRouteId: z.string().optional(),
   insuranceExpiry: z.date({ required_error: 'Insurance expiry date is required.' }),
   fitnessExpiry: z.date({ required_error: 'Fitness certificate expiry is required.' }),
@@ -53,6 +65,14 @@ const formSchema = z.object({
   insurancePolicyNo: z.string().optional(),
   insuranceCompany: z.string().optional(),
   students: z.array(studentSchema).optional(),
+}).refine(data => {
+    if (data.password && data.confirmPassword) {
+        return data.password === data.confirmPassword;
+    }
+    return true;
+}, {
+  message: "Passwords don't match",
+  path: ["confirmPassword"],
 });
 
 type BusFormValues = z.infer<typeof formSchema>;
@@ -67,6 +87,10 @@ interface BusFormProps {
 export function BusForm({ open, onOpenChange, onBusSave, busToEdit }: BusFormProps) {
   const { toast } = useToast();
   const [isSaving, setIsSaving] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [showStudentPasswords, setShowStudentPasswords] = useState<Record<number, {pw: boolean, confirm: boolean}>>({});
+
 
   const form = useForm<BusFormValues>({
     resolver: zodResolver(formSchema),
@@ -79,6 +103,8 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit }: BusFormPro
       driverAssigned: '',
       driverEmail: '',
       driverPhoneNumber: '',
+      password: '',
+      confirmPassword: '',
       assignedRouteId: '',
       vin: '',
       chassisNumber: '',
@@ -108,7 +134,9 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit }: BusFormPro
         fitnessExpiry: safeParseDate(busToEdit.fitnessExpiry),
         purchaseDate: safeParseDate(busToEdit.purchaseDate),
         taxDueDate: safeParseDate(busToEdit.taxDueDate),
-        students: busToEdit.students || [],
+        students: busToEdit.students?.map(s => ({...s, password: '', confirmPassword: ''})) || [],
+        password: '',
+        confirmPassword: '',
       });
     } else if (open && !busToEdit) {
       form.reset({
@@ -120,6 +148,8 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit }: BusFormPro
         driverAssigned: '',
         driverEmail: '',
         driverPhoneNumber: '',
+        password: '',
+        confirmPassword: '',
         assignedRouteId: '',
         vin: '',
         chassisNumber: '',
@@ -140,8 +170,21 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit }: BusFormPro
     try {
       const formatDate = (date: Date | undefined) => date ? format(date, 'yyyy-MM-dd') : undefined;
 
+      // Don't save passwords to the bus document
+      const { password, confirmPassword, students, ...restOfValues } = values;
+
+      const finalStudents = students?.map(s => {
+          const { password: studentPassword, confirmPassword: studentConfirmPassword, ...restOfStudent } = s;
+          // Here you would handle creating auth users for students/parents
+          if (studentPassword) {
+            console.log(`Password provided for student ${s.name}. Create user here.`);
+          }
+          return restOfStudent;
+      })
+
       const finalBusData = {
-        ...values,
+        ...restOfValues,
+        students: finalStudents,
         insuranceExpiry: formatDate(values.insuranceExpiry)!,
         fitnessExpiry: formatDate(values.fitnessExpiry)!,
         purchaseDate: formatDate(values.purchaseDate),
@@ -149,6 +192,11 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit }: BusFormPro
         driverEmail: values.driverEmail || '',
         driverPhoneNumber: values.driverPhoneNumber ? `+91${values.driverPhoneNumber}`: '',
       };
+      
+      // Here you would handle the password, e.g., by creating a Firebase Auth user for the driver
+      if (password) {
+        console.log("A password was provided for the driver. You would typically create a user account here.");
+      }
       
       onBusSave(finalBusData as any, busToEdit?.id);
 
@@ -200,6 +248,14 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit }: BusFormPro
                         <FormField control={form.control} name="mileage" render={({ field }) => (
                             <FormItem><FormLabel>Mileage (km)</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>
                         )} />
+                         <FormField control={form.control} name="assignedRouteId" render={({ field }) => (
+                            <FormItem><FormLabel>Assigned Route ID</FormLabel><FormControl><Input {...field} placeholder="e.g., Route-A1" /></FormControl><FormMessage /></FormItem>
+                        )} />
+                    </div>
+                </div>
+                 <div className="border p-4 rounded-md">
+                    <h3 className="text-lg font-medium mb-4">Driver Details</h3>
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                         <FormField control={form.control} name="driverAssigned" render={({ field }) => (
                             <FormItem><FormLabel>Driver Name</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
                         )} />
@@ -209,8 +265,33 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit }: BusFormPro
                          <FormField control={form.control} name="driverPhoneNumber" render={({ field }) => (
                             <FormItem><FormLabel>Driver's Phone</FormLabel><FormControl><PhoneNumberInput {...field} /></FormControl><FormMessage /></FormItem>
                         )} />
-                        <FormField control={form.control} name="assignedRouteId" render={({ field }) => (
-                            <FormItem><FormLabel>Assigned Route ID</FormLabel><FormControl><Input {...field} placeholder="e.g., Route-A1" /></FormControl><FormMessage /></FormItem>
+                        <FormField control={form.control} name="password" render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>{busToEdit ? 'Reset' : 'Set'} Password</FormLabel>
+                                <FormControl>
+                                    <div className="relative">
+                                        <Input type={showPassword ? 'text' : 'password'} {...field} />
+                                        <Button type="button" variant="ghost" size="icon" className="absolute top-0 right-0 h-full px-3" onClick={() => setShowPassword(!showPassword)}>
+                                            {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                                        </Button>
+                                    </div>
+                                </FormControl>
+                                <FormMessage />
+                            </FormItem>
+                        )} />
+                        <FormField control={form.control} name="confirmPassword" render={({ field }) => (
+                             <FormItem>
+                                <FormLabel>Confirm Password</FormLabel>
+                                <FormControl>
+                                    <div className="relative">
+                                        <Input type={showConfirmPassword ? 'text' : 'password'} {...field} />
+                                        <Button type="button" variant="ghost" size="icon" className="absolute top-0 right-0 h-full px-3" onClick={() => setShowConfirmPassword(!showConfirmPassword)}>
+                                            {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                                        </Button>
+                                    </div>
+                                </FormControl>
+                                <FormMessage />
+                            </FormItem>
                         )} />
                     </div>
                 </div>
@@ -278,7 +359,7 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit }: BusFormPro
                  <div className="border p-4 rounded-md">
                     <div className="flex justify-between items-center mb-4">
                         <h3 className="text-lg font-medium">Students</h3>
-                        <Button type="button" variant="outline" size="sm" onClick={() => append({ id: `new-${Date.now()}`, name: '', class: '', parentContact: '', emergencyContact: '', parentEmail: '', pickupStop: '', dropStop: '', notes: ''})}>
+                        <Button type="button" variant="outline" size="sm" onClick={() => append({ id: `new-${Date.now()}`, name: '', class: '', parentContact: '', emergencyContact: '', parentEmail: '', pickupStop: '', dropStop: '', notes: '', password: '', confirmPassword: ''})}>
                             <PlusCircle className="mr-2 h-4 w-4" /> Add Student
                         </Button>
                     </div>
@@ -312,6 +393,34 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit }: BusFormPro
                                     )} />
                                      <FormField control={form.control} name={`students.${index}.notes`} render={({ field }) => (
                                         <FormItem className="md:col-span-2"><FormLabel>Notes (Allergies, etc.)</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                                    )} />
+                                    <FormField control={form.control} name={`students.${index}.password`} render={({ field }) => (
+                                        <FormItem>
+                                            <FormLabel>Set Parent Password</FormLabel>
+                                            <FormControl>
+                                                <div className="relative">
+                                                    <Input type={showStudentPasswords[index]?.pw ? 'text' : 'password'} {...field} />
+                                                    <Button type="button" variant="ghost" size="icon" className="absolute top-0 right-0 h-full px-3" onClick={() => setShowStudentPasswords(prev => ({...prev, [index]: {...prev[index], pw: !prev[index]?.pw}}))}>
+                                                        {showStudentPasswords[index]?.pw ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                                                    </Button>
+                                                </div>
+                                            </FormControl>
+                                            <FormMessage />
+                                        </FormItem>
+                                    )} />
+                                    <FormField control={form.control} name={`students.${index}.confirmPassword`} render={({ field }) => (
+                                         <FormItem>
+                                            <FormLabel>Confirm Password</FormLabel>
+                                            <FormControl>
+                                                <div className="relative">
+                                                    <Input type={showStudentPasswords[index]?.confirm ? 'text' : 'password'} {...field} />
+                                                    <Button type="button" variant="ghost" size="icon" className="absolute top-0 right-0 h-full px-3" onClick={() => setShowStudentPasswords(prev => ({...prev, [index]: {...prev[index], confirm: !prev[index]?.confirm}}))}>
+                                                        {showStudentPasswords[index]?.confirm ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                                                    </Button>
+                                                </div>
+                                            </FormControl>
+                                            <FormMessage />
+                                        </FormItem>
                                     )} />
                                 </div>
                             </div>
