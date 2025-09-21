@@ -32,6 +32,7 @@ const formSchema = z.object({
   capacity: z.coerce.number().min(1, 'Capacity is required'),
   mileage: z.coerce.number().min(0, 'Mileage is required'),
   driverAssigned: z.string().optional(),
+  assignedRouteId: z.string().optional(),
   insuranceExpiry: z.date({ required_error: 'Insurance expiry date is required.' }),
   fitnessExpiry: z.date({ required_error: 'Fitness certificate expiry is required.' }),
   purchaseDate: z.date().optional(),
@@ -76,6 +77,7 @@ export default function AddBusPage() {
       capacity: 40,
       mileage: 0,
       driverAssigned: '',
+      assignedRouteId: '',
     },
   });
 
@@ -198,6 +200,9 @@ export default function AddBusPage() {
                                 )} />
                                 <FormField control={form.control} name="driverAssigned" render={({ field }) => (
                                     <FormItem><FormLabel>Driver Name</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                                )} />
+                                <FormField control={form.control} name="assignedRouteId" render={({ field }) => (
+                                    <FormItem><FormLabel>Assigned Route ID</FormLabel><FormControl><Input {...field} placeholder="e.g. Route-A1" /></FormControl><FormMessage /></FormItem>
                                 )} />
                             </div>
                         </CardContent>
