@@ -2,32 +2,21 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm, useFieldArray } from 'react-hook-form';
+import { useForm } from 'react-hook-form';
 import { z } from 'zod';
-import { format, parseISO, addMonths, isValid } from 'date-fns';
-import { CalendarIcon, Loader2, PlusCircle, Trash, XIcon } from 'lucide-react';
+import { format, parseISO, isValid } from 'date-fns';
+import { CalendarIcon, Loader2 } from 'lucide-react';
 import { useState, useEffect } from 'react';
-import type { Bus, MaintenanceTask, Student } from '@/types';
+import type { Bus } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
-import { generateMaintenanceSchedule, GenerateMaintenanceScheduleOutput } from '@/ai/flows/generate-maintenance-schedule';
-import Link from 'next/link';
-import { Badge } from './ui/badge';
 import { ScrollArea } from './ui/scroll-area';
-import { PhoneNumberInput } from './ui/phone-number-input';
-
-const studentSchema = z.object({
-  name: z.string().min(1, "Student name can't be empty"),
-  parentEmail: z.string().email("Invalid email address."),
-  parentPhoneNumber: z.string().regex(/^\d{10}$/, 'Must be a valid 10-digit Indian mobile number.'),
-});
 
 const formSchema = z.object({
   regNo: z.string().min(1, 'Registration number is required'),
@@ -35,22 +24,15 @@ const formSchema = z.object({
   model: z.string().min(1, 'Model is required'),
   capacity: z.coerce.number().min(1, 'Capacity is required'),
   mileage: z.coerce.number().min(0, 'Mileage is required'),
-  
-  driverAssigned: z.string().min(1, 'Driver name is required'),
-  
+  driverAssigned: z.string().optional(),
   insuranceExpiry: z.date({ required_error: 'Insurance expiry date is required.' }),
   fitnessExpiry: z.date({ required_error: 'Fitness certificate expiry is required.' }),
-  
-  // Optional detailed fields
-  vin: z.string().optional(),
-  chassisNumber: z.string().optional(),
   purchaseDate: z.date().optional(),
   taxDueDate: z.date().optional(),
+  vin: z.string().optional(),
+  chassisNumber: z.string().optional(),
   insurancePolicyNo: z.string().optional(),
   insuranceCompany: z.string().optional(),
-
-  // For simplicity, students and maintenance are handled outside the main Zod schema
-  // but they are part of the overall Bus object.
 });
 
 type BusFormValues = z.infer<typeof formSchema>;
@@ -60,7 +42,6 @@ interface BusFormProps {
   onOpenChange: (open: boolean) => void;
   onBusSave: (busData: Omit<Bus, 'id' | 'schoolId' | 'status' | 'maintenanceSchedule' | 'students'>, busId?: string) => void;
   busToEdit?: Bus | null;
-  isProPlan?: boolean; // isProPlan might not be needed in this simplified form
 }
 
 export function BusForm({ open, onOpenChange, onBusSave, busToEdit }: BusFormProps) {
@@ -76,6 +57,10 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit }: BusFormPro
       capacity: 40,
       mileage: 0,
       driverAssigned: '',
+      vin: '',
+      chassisNumber: '',
+      insurancePolicyNo: '',
+      insuranceCompany: '',
     },
   });
 
@@ -181,7 +166,12 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit }: BusFormPro
                         <FormField control={form.control} name="driverAssigned" render={({ field }) => (
                             <FormItem><FormLabel>Driver Name</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
                         )} />
-                        
+                    </div>
+                </div>
+
+                <div className="border p-4 rounded-md">
+                    <h3 className="text-lg font-medium mb-4">Compliance & Insurance</h3>
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                         <FormField control={form.control} name="insuranceExpiry" render={({ field }) => (
                             <FormItem className="flex flex-col"><FormLabel>Insurance Expiry</FormLabel>
                                 <Popover><PopoverTrigger asChild>
@@ -200,8 +190,24 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit }: BusFormPro
                                 </PopoverTrigger><PopoverContent className="w-auto p-0" align="start"><Calendar mode="single" selected={field.value} onSelect={field.onChange} initialFocus /></PopoverContent></Popover>
                             <FormMessage /></FormItem>
                         )} />
+                         <FormField control={form.control} name="taxDueDate" render={({ field }) => (
+                            <FormItem className="flex flex-col"><FormLabel>Tax Due Date</FormLabel>
+                                <Popover><PopoverTrigger asChild>
+                                <FormControl><Button variant={"outline"} className={cn("pl-3 text-left font-normal", !field.value && "text-muted-foreground")}>
+                                    {field.value ? format(field.value, "PPP") : <span>Pick a date</span>}<CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                                </Button></FormControl>
+                                </PopoverTrigger><PopoverContent className="w-auto p-0" align="start"><Calendar mode="single" selected={field.value} onSelect={field.onChange} initialFocus /></PopoverContent></Popover>
+                            <FormMessage /></FormItem>
+                        )} />
+                        <FormField control={form.control} name="insurancePolicyNo" render={({ field }) => (
+                            <FormItem><FormLabel>Insurance Policy #</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                        )} />
+                        <FormField control={form.control} name="insuranceCompany" render={({ field }) => (
+                            <FormItem><FormLabel>Insurance Company</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                        )} />
                     </div>
                 </div>
+
 
                  <div className="border p-4 rounded-md">
                     <h3 className="text-lg font-medium mb-4">Additional Details (Optional)</h3>
@@ -212,23 +218,8 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit }: BusFormPro
                          <FormField control={form.control} name="chassisNumber" render={({ field }) => (
                             <FormItem><FormLabel>Chassis Number</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
                         )} />
-                        <FormField control={form.control} name="insurancePolicyNo" render={({ field }) => (
-                            <FormItem><FormLabel>Insurance Policy No.</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
-                        )} />
-                        <FormField control={form.control} name="insuranceCompany" render={({ field }) => (
-                            <FormItem><FormLabel>Insurance Company</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
-                        )} />
                         <FormField control={form.control} name="purchaseDate" render={({ field }) => (
                             <FormItem className="flex flex-col"><FormLabel>Purchase Date</FormLabel>
-                                <Popover><PopoverTrigger asChild>
-                                <FormControl><Button variant={"outline"} className={cn("pl-3 text-left font-normal", !field.value && "text-muted-foreground")}>
-                                    {field.value ? format(field.value, "PPP") : <span>Pick a date</span>}<CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                                </Button></FormControl>
-                                </PopoverTrigger><PopoverContent className="w-auto p-0" align="start"><Calendar mode="single" selected={field.value} onSelect={field.onChange} initialFocus /></PopoverContent></Popover>
-                            <FormMessage /></FormItem>
-                        )} />
-                        <FormField control={form.control} name="taxDueDate" render={({ field }) => (
-                            <FormItem className="flex flex-col"><FormLabel>Tax Due Date</FormLabel>
                                 <Popover><PopoverTrigger asChild>
                                 <FormControl><Button variant={"outline"} className={cn("pl-3 text-left font-normal", !field.value && "text-muted-foreground")}>
                                     {field.value ? format(field.value, "PPP") : <span>Pick a date</span>}<CalendarIcon className="ml-auto h-4 w-4 opacity-50" />

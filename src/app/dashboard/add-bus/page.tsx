@@ -2,7 +2,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { useForm, FormProvider } from 'react-hook-form';
+import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useRouter } from 'next/navigation';
@@ -19,7 +19,6 @@ import Link from 'next/link';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { cn } from '@/lib/utils';
 import { CalendarIcon } from 'lucide-react';
@@ -137,7 +136,7 @@ export default function AddBusPage() {
         driverEmail: '', // Driver will be managed separately
       };
 
-      await addDoc(collection(db, 'buses'), finalBusData as Bus);
+      await addDoc(collection(db, 'buses'), finalBusData as any);
       
       toast({
         title: `Bus added successfully`,
@@ -174,10 +173,10 @@ export default function AddBusPage() {
        <main className="flex-1 p-4 sm:px-6 md:p-6">
         <div className="max-w-4xl mx-auto">
             <Form {...form}>
-                <form onSubmit={form.handleSubmit(onSubmit)}>
+                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
                     <Card>
                         <CardHeader>
-                            <CardTitle>Bus Details</CardTitle>
+                            <CardTitle>Vehicle Details</CardTitle>
                             <CardDescription>Enter the main details for the new bus.</CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-6">
@@ -200,7 +199,16 @@ export default function AddBusPage() {
                                 <FormField control={form.control} name="driverAssigned" render={({ field }) => (
                                     <FormItem><FormLabel>Driver Name</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
                                 )} />
-                                
+                            </div>
+                        </CardContent>
+                    </Card>
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>Compliance & Insurance</CardTitle>
+                             <CardDescription>Enter the expiry and policy details.</CardDescription>
+                        </CardHeader>
+                        <CardContent className="space-y-6">
+                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                                 <FormField control={form.control} name="insuranceExpiry" render={({ field }) => (
                                     <FormItem className="flex flex-col"><FormLabel>Insurance Expiry</FormLabel>
                                         <Popover><PopoverTrigger asChild>
@@ -219,8 +227,33 @@ export default function AddBusPage() {
                                         </PopoverTrigger><PopoverContent className="w-auto p-0" align="start"><Calendar mode="single" selected={field.value} onSelect={field.onChange} initialFocus /></PopoverContent></Popover>
                                     <FormMessage /></FormItem>
                                 )} />
+                                <FormField control={form.control} name="taxDueDate" render={({ field }) => (
+                                    <FormItem className="flex flex-col"><FormLabel>Tax Due Date</FormLabel>
+                                        <Popover><PopoverTrigger asChild>
+                                        <FormControl><Button variant={"outline"} className={cn("pl-3 text-left font-normal", !field.value && "text-muted-foreground")}>
+                                            {field.value ? format(field.value, "PPP") : <span>Pick a date</span>}<CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                                        </Button></FormControl>
+                                        </PopoverTrigger><PopoverContent className="w-auto p-0" align="start"><Calendar mode="single" selected={field.value} onSelect={field.onChange} initialFocus /></PopoverContent></Popover>
+                                    <FormMessage /></FormItem>
+                                )} />
+                                <FormField control={form.control} name="insurancePolicyNo" render={({ field }) => (
+                                    <FormItem><FormLabel>Insurance Policy #</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                                )} />
+                                <FormField control={form.control} name="insuranceCompany" render={({ field }) => (
+                                    <FormItem><FormLabel>Insurance Company</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                                )} />
+                            </div>
+                        </CardContent>
+                    </Card>
+                     <Card>
+                        <CardHeader>
+                            <CardTitle>Additional Details</CardTitle>
+                            <CardDescription>Enter optional manufacturing and purchase information.</CardDescription>
+                        </CardHeader>
+                        <CardContent className="space-y-6">
+                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                                 <FormField control={form.control} name="purchaseDate" render={({ field }) => (
-                                    <FormItem className="flex flex-col"><FormLabel>Purchase Date (Optional)</FormLabel>
+                                    <FormItem className="flex flex-col"><FormLabel>Purchase Date</FormLabel>
                                         <Popover><PopoverTrigger asChild>
                                         <FormControl><Button variant={"outline"} className={cn("pl-3 text-left font-normal", !field.value && "text-muted-foreground")}>
                                             {field.value ? format(field.value, "PPP") : <span>Pick a date</span>}<CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
@@ -229,13 +262,10 @@ export default function AddBusPage() {
                                     <FormMessage /></FormItem>
                                 )} />
                                  <FormField control={form.control} name="vin" render={({ field }) => (
-                                    <FormItem><FormLabel>VIN (Optional)</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                                    <FormItem><FormLabel>VIN</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
                                 )} />
                                 <FormField control={form.control} name="chassisNumber" render={({ field }) => (
-                                    <FormItem><FormLabel>Chassis Number (Optional)</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
-                                )} />
-                                 <FormField control={form.control} name="insurancePolicyNo" render={({ field }) => (
-                                    <FormItem><FormLabel>Insurance Policy # (Optional)</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                                    <FormItem><FormLabel>Chassis Number</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
                                 )} />
                             </div>
                         </CardContent>
