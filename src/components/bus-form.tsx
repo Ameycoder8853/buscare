@@ -23,8 +23,8 @@ const studentSchema = z.object({
   id: z.string(),
   name: z.string().min(1, 'Student name is required'),
   class: z.string().min(1, 'Class is required'),
-  parentContact: z.string().min(10, 'Must be a valid phone number'),
-  emergencyContact: z.string().min(10, 'Must be a valid phone number'),
+  parentContact: z.string().regex(/^\d{10}$/, 'Must be a valid 10-digit phone number'),
+  emergencyContact: z.string().regex(/^\d{10}$/, 'Must be a valid 10-digit phone number'),
   parentEmail: z.string().email('Invalid email address'),
   pickupStop: z.string().min(1, 'Pickup stop is required'),
   dropStop: z.string().min(1, 'Drop stop is required'),
@@ -327,5 +327,3 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit }: BusFormPro
     </Dialog>
   );
 }
-
-    
