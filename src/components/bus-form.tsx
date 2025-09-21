@@ -39,6 +39,7 @@ const formSchema = z.object({
   capacity: z.coerce.number().min(1, 'Capacity is required'),
   mileage: z.coerce.number().min(0, 'Mileage is required'),
   driverAssigned: z.string().optional(),
+  driverEmail: z.string().email('Invalid email address').optional().or(z.literal('')),
   assignedRouteId: z.string().optional(),
   insuranceExpiry: z.date({ required_error: 'Insurance expiry date is required.' }),
   fitnessExpiry: z.date({ required_error: 'Fitness certificate expiry is required.' }),
@@ -73,6 +74,7 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit }: BusFormPro
       capacity: 40,
       mileage: 0,
       driverAssigned: '',
+      driverEmail: '',
       assignedRouteId: '',
       vin: '',
       chassisNumber: '',
@@ -111,6 +113,7 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit }: BusFormPro
         capacity: 40,
         mileage: 0,
         driverAssigned: '',
+        driverEmail: '',
         assignedRouteId: '',
         vin: '',
         chassisNumber: '',
@@ -137,6 +140,7 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit }: BusFormPro
         fitnessExpiry: formatDate(values.fitnessExpiry)!,
         purchaseDate: formatDate(values.purchaseDate),
         taxDueDate: formatDate(values.taxDueDate),
+        driverEmail: values.driverEmail || '',
       };
       
       onBusSave(finalBusData as any, busToEdit?.id);
@@ -191,6 +195,9 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit }: BusFormPro
                         )} />
                         <FormField control={form.control} name="driverAssigned" render={({ field }) => (
                             <FormItem><FormLabel>Driver Name</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                        )} />
+                        <FormField control={form.control} name="driverEmail" render={({ field }) => (
+                            <FormItem><FormLabel>Driver's Email</FormLabel><FormControl><Input type="email" {...field} placeholder="driver@example.com" /></FormControl><FormMessage /></FormItem>
                         )} />
                         <FormField control={form.control} name="assignedRouteId" render={({ field }) => (
                             <FormItem><FormLabel>Assigned Route ID</FormLabel><FormControl><Input {...field} placeholder="e.g., Route-A1" /></FormControl><FormMessage /></FormItem>
@@ -317,5 +324,7 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit }: BusFormPro
     </Dialog>
   );
 }
+
+    
 
     

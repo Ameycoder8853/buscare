@@ -32,6 +32,7 @@ const formSchema = z.object({
   capacity: z.coerce.number().min(1, 'Capacity is required'),
   mileage: z.coerce.number().min(0, 'Mileage is required'),
   driverAssigned: z.string().optional(),
+  driverEmail: z.string().email('Invalid email address').optional().or(z.literal('')),
   assignedRouteId: z.string().optional(),
   insuranceExpiry: z.date({ required_error: 'Insurance expiry date is required.' }),
   fitnessExpiry: z.date({ required_error: 'Fitness certificate expiry is required.' }),
@@ -77,6 +78,7 @@ export default function AddBusPage() {
       capacity: 40,
       mileage: 0,
       driverAssigned: '',
+      driverEmail: '',
       assignedRouteId: '',
     },
   });
@@ -135,7 +137,7 @@ export default function AddBusPage() {
         taxDueDate: formatDate(values.taxDueDate),
         maintenanceSchedule: newMaintenanceSchedule,
         students: [], // Students will be managed separately
-        driverEmail: '', // Driver will be managed separately
+        driverEmail: values.driverEmail || '',
       };
 
       await addDoc(collection(db, 'buses'), finalBusData as any);
@@ -200,6 +202,9 @@ export default function AddBusPage() {
                                 )} />
                                 <FormField control={form.control} name="driverAssigned" render={({ field }) => (
                                     <FormItem><FormLabel>Driver Name</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                                )} />
+                                <FormField control={form.control} name="driverEmail" render={({ field }) => (
+                                    <FormItem><FormLabel>Driver's Email</FormLabel><FormControl><Input type="email" {...field} placeholder="driver@example.com" /></FormControl><FormMessage /></FormItem>
                                 )} />
                                 <FormField control={form.control} name="assignedRouteId" render={({ field }) => (
                                     <FormItem><FormLabel>Assigned Route ID</FormLabel><FormControl><Input {...field} placeholder="e.g. Route-A1" /></FormControl><FormMessage /></FormItem>
@@ -288,5 +293,7 @@ export default function AddBusPage() {
     </div>
   );
 }
+
+    
 
     
