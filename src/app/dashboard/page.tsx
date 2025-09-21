@@ -223,10 +223,15 @@ export default function DashboardPage() {
       </main>
       <BusForm
         open={isFormOpen}
-        onOpenChange={setIsFormOpen}
+        onOpenChange={(isOpen) => {
+            setIsFormOpen(isOpen);
+            if (!isOpen) setEditingBus(null);
+        }}
         onBusSave={handleBusSave}
         busToEdit={editingBus}
       />
     </div>
   );
 }
+
+    

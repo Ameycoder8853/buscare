@@ -80,8 +80,7 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit }: BusFormPro
   });
 
   useEffect(() => {
-    form.reset();
-    if (busToEdit) {
+    if (open && busToEdit) {
       const safeParseDate = (dateString: string | undefined) => {
         if (!dateString) return undefined;
         const date = parseISO(dateString);
@@ -95,7 +94,7 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit }: BusFormPro
         purchaseDate: safeParseDate(busToEdit.purchaseDate),
         taxDueDate: safeParseDate(busToEdit.taxDueDate),
       });
-    } else {
+    } else if (open && !busToEdit) {
       form.reset({
         regNo: '',
         brand: '',
@@ -103,9 +102,17 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit }: BusFormPro
         capacity: 40,
         mileage: 0,
         driverAssigned: '',
+        vin: '',
+        chassisNumber: '',
+        insurancePolicyNo: '',
+        insuranceCompany: '',
+        insuranceExpiry: undefined,
+        fitnessExpiry: undefined,
+        purchaseDate: undefined,
+        taxDueDate: undefined,
       });
     }
-  }, [busToEdit, form]);
+  }, [busToEdit, open, form]);
 
 
   async function onSubmit(values: BusFormValues) {
@@ -247,3 +254,5 @@ export function BusForm({ open, onOpenChange, onBusSave, busToEdit }: BusFormPro
     </Dialog>
   );
 }
+
+    
