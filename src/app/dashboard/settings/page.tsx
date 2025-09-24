@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
@@ -19,6 +20,7 @@ import type { Manager, SchoolProfile } from '@/types';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { PhoneNumberInput } from '@/components/ui/phone-number-input';
+import { motion } from 'framer-motion';
 
 const managerFormSchema = z.object({
   name: z.string().min(1, 'Manager name is required.'),
@@ -270,7 +272,12 @@ export default function SettingsPage() {
                 </div>
             </div>
       </header>
-       <main className="flex-1 p-4 sm:px-6 sm:py-0 md:gap-8 md:p-6">
+       <motion.main 
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5 }}
+        className="flex-1 p-4 sm:px-6 sm:py-0 md:gap-8 md:p-6"
+        >
         <div className="max-w-4xl mx-auto">
             {isLoading ? (
                  <div className="flex justify-center items-center py-16">
@@ -428,7 +435,7 @@ export default function SettingsPage() {
                 </Card>
             ) : null}
         </div>
-       </main>
+       </motion.main>
     </div>
   );
 }

@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { Button } from '@/components/ui/button';
@@ -15,6 +16,7 @@ import { auth } from '@/lib/firebase/config';
 import { updateSubscription, cancelSubscription, createSubscription } from '@/lib/actions';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Alert, AlertTitle, AlertDescription as AlertDescriptionComponent } from '@/components/ui/alert';
+import { motion } from 'framer-motion';
 
 const plans = [
   {
@@ -213,13 +215,24 @@ export default function BillingPage() {
                 </div>
             </div>
       </header>
-       <main className="flex-1 p-4 sm:px-6 sm:py-0 md:gap-8 md:p-6">
+       <motion.main 
+         initial={{ opacity: 0, y: 20 }}
+         animate={{ opacity: 1, y: 0 }}
+         transition={{ duration: 0.5 }}
+         className="flex-1 p-4 sm:px-6 sm:py-0 md:gap-8 md:p-6"
+        >
         <div className="max-w-7xl mx-auto py-8">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-                {plans.map((plan) => {
+                {plans.map((plan, index) => {
                     const isCurrent = plan.planType === currentPlan;
                     return (
-                        <Card key={plan.name} className={`flex flex-col ${plan.isPopular ? 'border-primary shadow-lg' : ''}`}>
+                        <motion.div
+                            key={plan.name}
+                            initial={{ opacity: 0, y: 20 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ duration: 0.5, delay: index * 0.1 }}
+                        >
+                        <Card className={`flex flex-col h-full ${plan.isPopular ? 'border-primary shadow-lg' : ''}`}>
                             {plan.isPopular && (
                                 <div className="bg-primary text-primary-foreground text-xs font-bold uppercase tracking-wider text-center py-1 rounded-t-lg">
                                     Most Popular
@@ -273,12 +286,14 @@ export default function BillingPage() {
                                 </CardFooter>
                             )}
                         </Card>
+                        </motion.div>
                     )
                 })}
             </div>
         </div>
-       </main>
+       </motion.main>
     </div>
   );
 }
+
 

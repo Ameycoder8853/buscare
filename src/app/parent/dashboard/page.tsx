@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useEffect, useState } from 'react';
@@ -10,6 +11,7 @@ import Logo from '@/components/logo';
 import { Button } from '@/components/ui/button';
 import { BusCard } from '@/components/bus-card';
 import { useRouter } from 'next/navigation';
+import { motion } from 'framer-motion';
 
 export default function ParentDashboardPage() {
   const [buses, setBuses] = useState<Bus[]>([]);
@@ -58,7 +60,12 @@ export default function ParentDashboardPage() {
                 <Button variant="outline" onClick={handleLogout}>Logout</Button>
             </div>
       </header>
-       <main className="flex-1 p-4 sm:px-6 sm:py-0 md:gap-8 md:p-6">
+       <motion.main 
+         initial={{ opacity: 0, y: 20 }}
+         animate={{ opacity: 1, y: 0 }}
+         transition={{ duration: 0.5 }}
+         className="flex-1 p-4 sm:px-6 sm:py-0 md:gap-8 md:p-6"
+        >
         <div className="flex items-center justify-between mb-6">
           <div>
             <h1 className="font-headline text-2xl font-bold md:text-3xl">Parent Dashboard</h1>
@@ -88,7 +95,7 @@ export default function ParentDashboardPage() {
                   </div>
               )
         )}
-      </main>
+      </motion.main>
     </div>
   );
 }

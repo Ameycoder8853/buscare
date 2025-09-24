@@ -25,7 +25,7 @@ import { cn } from '@/lib/utils';
 import { CalendarIcon } from 'lucide-react';
 import { Calendar } from '@/components/ui/calendar';
 import { PhoneNumberInput } from '@/components/ui/phone-number-input';
-
+import { motion } from 'framer-motion';
 
 const formSchema = z.object({
   regNo: z.string().min(1, 'Registration number is required'),
@@ -204,7 +204,12 @@ export default function AddBusPage() {
                 </div>
             </div>
       </header>
-       <main className="flex-1 p-4 sm:px-6 md:p-6">
+       <motion.main 
+         initial={{ opacity: 0, y: 20 }}
+         animate={{ opacity: 1, y: 0 }}
+         transition={{ duration: 0.5 }}
+         className="flex-1 p-4 sm:px-6 md:p-6"
+        >
         <div className="max-w-4xl mx-auto">
             <Form {...form}>
                 <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
@@ -362,7 +367,7 @@ export default function AddBusPage() {
               </form>
             </Form>
         </div>
-       </main>
+       </motion.main>
     </div>
   );
 }

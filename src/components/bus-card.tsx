@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import type { Bus, Student } from '@/types';
@@ -12,6 +13,7 @@ import { Badge } from './ui/badge';
 import { format } from 'date-fns';
 import { Alert, AlertDescription } from './ui/alert';
 import Image from 'next/image';
+import { motion } from 'framer-motion';
 
 type ViewMode = 'school' | 'parent' | 'driver';
 
@@ -31,9 +33,17 @@ export function BusCard({ bus, onEdit, onDelete, onTaskToggle, viewMode = 'schoo
   const canEdit = (viewMode === 'school' || viewMode === 'driver') && !isBusDisabled;
   const canDelete = viewMode === 'school';
   const isParentView = viewMode === 'parent';
+  
+  const cardVariants = {
+    hidden: { opacity: 0, y: 20 },
+    visible: { opacity: 1, y: 0 },
+  };
 
   return (
-    <Card className={`flex flex-col overflow-hidden transition-all hover:shadow-lg ${isBusDisabled ? 'bg-muted/50 border-dashed' : ''} ${isEmergency ? 'border-destructive shadow-lg' : ''}`}>
+    <motion.div variants={cardVariants}>
+      <Card 
+        className={`flex flex-col overflow-hidden transition-all h-full hover:shadow-lg ${isBusDisabled ? 'bg-muted/50 border-dashed' : ''} ${isEmergency ? 'border-destructive shadow-lg' : ''}`}
+        >
       <CardHeader className="flex flex-row items-start justify-between gap-4">
         <div>
            <div className="flex items-center gap-2">
@@ -189,7 +199,8 @@ export function BusCard({ bus, onEdit, onDelete, onTaskToggle, viewMode = 'schoo
           </AccordionItem>
         </Accordion>
       </CardContent>
-    </Card>
+      </Card>
+    </motion.div>
   );
 }
 

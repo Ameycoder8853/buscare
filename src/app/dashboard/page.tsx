@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
@@ -19,7 +20,7 @@ import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
 import { checkAndUpdateBusStatuses } from '@/lib/actions';
 import { useRouter } from 'next/navigation';
-
+import { motion } from 'framer-motion';
 
 export default function DashboardPage() {
   const [user, loadingAuth] = useAuthState(auth);
@@ -145,6 +146,16 @@ export default function DashboardPage() {
   
   const isLoading = loadingAuth || loadingData;
 
+  const containerVariants = {
+    hidden: { opacity: 0 },
+    visible: {
+      opacity: 1,
+      transition: {
+        staggerChildren: 0.1,
+      },
+    },
+  };
+
   return (
     <div className="flex min-h-screen w-full flex-col bg-muted/40">
       <header className="sticky top-0 z-30 flex h-16 items-center gap-4 border-b bg-background px-4 md:px-6">
@@ -154,13 +165,18 @@ export default function DashboardPage() {
           <UserNav />
         </div>
       </header>
-      <main className="flex-1 p-4 sm:px-6 sm:py-0 md:gap-8 md:p-6">
+      <motion.main 
+         initial={{ opacity: 0, y: 20 }}
+         animate={{ opacity: 1, y: 0 }}
+         transition={{ duration: 0.5 }}
+         className="flex-1 p-4 sm:px-6 sm:py-0 md:gap-8 md:p-6"
+        >
         <div className="flex items-center justify-between mb-6 flex-wrap gap-4">
           <div>
             <h1 className="font-headline text-2xl font-bold md:text-3xl">Bus Fleet Dashboard</h1>
             <p className="text-muted-foreground">Manage and track your school buses.</p>
           </div>
-          <Button onClick={handleAddNewBus} className="gap-1" disabled={!canAddBus && !isLoading}>
+          <Button onClick={() => router.push('/dashboard/add-bus')} className="gap-1" disabled={!canAddBus && !isLoading}>
             <PlusCircle className="h-4 w-4" />
             <span>Add Bus</span>
           </Button>
@@ -178,7 +194,12 @@ export default function DashboardPage() {
             </TabsList>
             <TabsContent value="all">
               {filteredBuses.length > 0 ? (
-                <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                <motion.div 
+                    variants={containerVariants}
+                    initial="hidden"
+                    animate="visible"
+                    className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+                    >
                   {filteredBuses.map(bus => (
                     <BusCard
                       key={bus.id}
@@ -189,7 +210,7 @@ export default function DashboardPage() {
                       viewMode="school"
                     />
                   ))}
-                </div>
+                </motion.div>
               ) : (
                 <div className="text-center py-16">
                     <p className="text-lg font-semibold">No buses found.</p>
@@ -199,7 +220,12 @@ export default function DashboardPage() {
             </TabsContent>
             <TabsContent value="overdue">
             {filteredBuses.length > 0 ? (
-                <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                <motion.div 
+                    variants={containerVariants}
+                    initial="hidden"
+                    animate="visible"
+                    className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+                    >
                   {filteredBuses.map(bus => (
                     <BusCard
                       key={bus.id}
@@ -210,7 +236,7 @@ export default function DashboardPage() {
                       viewMode="school"
                     />
                   ))}
-                </div>
+                </motion.div>
               ) : (
                   <div className="text-center py-16">
                     <p className="text-lg font-semibold">No buses with overdue maintenance.</p>
@@ -220,7 +246,7 @@ export default function DashboardPage() {
             </TabsContent>
           </Tabs>
         )}
-      </main>
+      </motion.main>
       <BusForm
         open={isFormOpen}
         onOpenChange={(isOpen) => {
